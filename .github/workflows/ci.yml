@@ -36,11 +36,13 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build browser artifact
-        run: pnpm build
-
+      # Tests run before the build so tests/artifact.test.js compares the
+      # committed client.js with a fresh in-memory build and catches drift.
       - name: Syntax check
         run: pnpm check
 
       - name: Run tests
         run: pnpm test
+
+      - name: Build browser artifact
+        run: pnpm build

@@ -1,5 +1,7 @@
 # @local/prompt-enhancer
 
+[![CI](https://github.com/bdrwss/prompt-enhancer/actions/workflows/ci.yml/badge.svg)](https://github.com/bdrwss/prompt-enhancer/actions/workflows/ci.yml)
+
 DSH 插件：在输入框右侧提供“增强提示词”星光按钮。保留斜杠命令与结构化引用芯片的前提下润色草稿，支持多个自定义模型/提示词档位、右键直达配置、内联撤销；绝不自动发送。重构自 v1.2.0，保留全部行为与测试契约，修复配色 bug 并全面美化 UI。
 
 ## 目录结构
@@ -22,10 +24,10 @@ src/
     composer/            星光按钮、提示气泡、Toast
     settings/            设置行/页面/编辑器/模型目录/草稿存储/注册
   vendor/                typert-remote-info（vendor 自协议包）
-client.js                esbuild 构建产物（由 scripts/build.mjs 生成）
+client.js                esbuild 构建产物（提交入库，供 Git 安装直接使用）
 tests/                   8 个测试文件（host/remote/workflow/profiles/compat/settings-ui/composer-ui/artifact）
 docs/                    详情文档（zh/en）
-icon.png                 插件图标
+icon.svg                 插件图标
 ```
 
 ## 开发
@@ -38,11 +40,32 @@ pnpm run build        # 构建 client.js（提交前必须运行）
 pnpm run build:watch  # 监听构建
 ```
 
-构建产物 `client.js` 提交入库，`artifact.test.js` 会用 esbuild 内存构建并逐字节比对，防止产物与源码漂移。
+构建产物 `client.js` 提交入库，`artifact.test.js` 会用 esbuild 内存构建并逐字节比对，防止产物与源码漂移。因此修改 `src/` 后必须重新执行 `pnpm build` 并提交 `client.js`，否则 CI 会失败。
 
 ## 安装
 
-本插件与原版同名同 id（`@local/prompt-enhancer` / `prompt-enhancer`）。在 DSH 中通过 **插件 → 添加插件** 选择本目录安装，或由管理员用 `install_bundle` 安装本目录；若配置中已安装旧版，会原位替换。
+本插件针对 DSH 0.2.2-rc.5 生态构建，请使用相同或相近的 DSH 版本。
+
+### 方式一：从 Git 仓库安装（推荐分享）
+
+`client.js` 构建产物已提交入库，DSH 安装 Git 包时无需本地构建：
+
+1. DSH 侧边栏 **插件 → 添加插件**；
+2. 输入 `git+https://github.com/bdrwss/prompt-enhancer.git`（可加 `#<完整 commit sha>` 固定版本）；
+3. 安装完成后启用插件，新开一个会话生效。
+
+### 方式二：从本地目录安装
+
+```bash
+git clone https://github.com/bdrwss/prompt-enhancer.git
+cd prompt-enhancer
+pnpm install
+pnpm build
+```
+
+然后在 **插件 → 添加插件** 中选择该目录的绝对路径。本地目录是 link 模式，修改源码后执行 `pnpm build` 并重启 DSH 即可生效。
+
+> 本插件与原版同名同 id（`@local/prompt-enhancer` / `prompt-enhancer`）。若已安装旧版或同 id 插件，会被原位替换，请勿同时启用两者。
 
 ## 配置
 
