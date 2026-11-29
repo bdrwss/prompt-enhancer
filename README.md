@@ -1,6 +1,7 @@
 # @local/prompt-enhancer
 
 [![CI](https://github.com/bdrwss/prompt-enhancer/actions/workflows/ci.yml/badge.svg)](https://github.com/bdrwss/prompt-enhancer/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/bdrwss/prompt-enhancer?label=release)](https://github.com/bdrwss/prompt-enhancer/releases/latest)
 
 DSH 插件：在输入框右侧提供“增强提示词”星光按钮。保留斜杠命令与结构化引用芯片的前提下润色草稿，支持多个自定义模型/提示词档位、右键直达配置、内联撤销；绝不自动发送。重构自 v1.2.0，保留全部行为与测试契约，修复配色 bug 并全面美化 UI。
 
