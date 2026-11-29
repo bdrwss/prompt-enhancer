@@ -1,4 +1,4 @@
-# Prompt enhancer
+# PromptCraft
 
 Adds a sparkle button to the right side of the composer, shown only while the draft contains text worth enhancing. The default profile uses the current session model and rewrites the draft to be clearer and more complete while preserving the original intent, language, paths, code, and explicit constraints; custom profiles can use independent model parameters.
 
@@ -14,9 +14,9 @@ The plugin never auto-sends messages, never starts session tasks, and never send
 
 ## Profiles and settings
 
-- Open "Prompt enhancement settings" under Settings → General, or the "Prompt enhancement" section in the settings navigation. The default profile preserves the original behavior: it follows the current session model, uses the adapter's default temperature and the least supported reasoning effort, and its built-in prompt is read-only.
-- Switch the active profile directly from the selector in the top-right corner of "Enhancement profiles" (takes effect immediately). Details are collapsed by default; click "Details" after the summary to view or edit the current profile, and "Collapse" to fold it back. The `+` button opens a new custom-profile draft immediately; it is written and activated only when you click "Save profile". Each custom profile saves its name, model, temperature, reasoning effort, and prompt independently; the Save button appears only for an unsaved new profile or unsaved edits.
-- Right-click the composer's enhance button and choose "Configure prompt" to jump straight to the settings page (collapsed behind the "Details" entry, which expands the current profile).
+- Open "PromptCraft settings" under Settings → General, or the "PromptCraft" section in the settings navigation. The default profile preserves the original behavior: it follows the current session model, uses the adapter's default temperature and the least supported reasoning effort, and its built-in prompt is read-only.
+- Switch the active profile directly from the selector in "Enhancement profiles" (takes effect immediately). The current profile is collapsed by default into a four-row summary card; click the pencil icon at the card's top-right corner to expand the editor, and click the same icon again to collapse it (saving or discarding also collapses it). The `+` button opens a new custom-profile draft immediately; it is written and activated only when you click "Save profile". Each custom profile saves its name, model, temperature, reasoning effort, and prompt independently; the Save button appears only for an unsaved new profile or unsaved edits.
+- Right-click the composer's enhance button and choose "Configure prompt" to jump straight to the "PromptCraft" settings page (the current profile stays collapsed as a summary card; click the pencil icon to edit).
 - For custom profiles the plugin automatically appends the input-format and command/reference marker preservation protocol, so custom prompts only describe your rewriting style and rules. If the first model output violates the marker constraints, the plugin attempts one automatic repair; the structural write-back check is never relaxed for custom profiles.
 
 ## Command and reference protection
@@ -37,6 +37,10 @@ The plugin never auto-sends messages, never starts session tasks, and never send
 ## Model and privacy
 
 The default profile uses the current session route and the least supported reasoning effort; custom profiles use their own saved route, temperature, reasoning effort, and prompt. The plugin reuses the models and credentials already configured in DSH and stores no credentials itself. Requests contain only the command name, the enhanced arguments, and the references' readable labels and clipboard text — never editor-internal node identities, attachment contents, or full conversation history.
+
+## Known limitations
+
+When another plugin hosts the settings panel (for example DS Bot's settings dialog), DSH no longer exposes programmatic section navigation to third-party plugins. The composer's "Configure prompt" action then cannot locate this plugin automatically and asks you to open Settings and choose "PromptCraft" instead. The settings entry in the sidebar and the "PromptCraft settings" row under Settings → General always work.
 
 ## Interface
 

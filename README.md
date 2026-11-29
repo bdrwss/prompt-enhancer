@@ -1,9 +1,11 @@
-# @local/prompt-enhancer
+# PromptCraft
+
+DSH 插件包 `@local/prompt-enhancer`（界面显示名 **PromptCraft**）。
 
 [![CI](https://github.com/bdrwss/prompt-enhancer/actions/workflows/ci.yml/badge.svg)](https://github.com/bdrwss/prompt-enhancer/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/bdrwss/prompt-enhancer?label=release)](https://github.com/bdrwss/prompt-enhancer/releases/latest)
 
-DSH 插件：在输入框右侧提供“增强提示词”星光按钮。保留斜杠命令与结构化引用芯片的前提下润色草稿，支持多个自定义模型/提示词档位、右键直达配置、内联撤销；绝不自动发送。重构自 v1.2.0，保留全部行为与测试契约，修复配色 bug 并全面美化 UI。
+在输入框右侧提供“增强提示词”星光按钮。保留斜杠命令与结构化引用芯片的前提下润色草稿，支持多个自定义模型/提示词档位、右键直达配置、内联撤销；绝不自动发送。重构自 v1.2.0，保留全部行为与测试契约，修复配色 bug 并全面美化 UI。
 
 ## 目录结构
 
@@ -26,7 +28,7 @@ src/
     settings/            设置行/页面/编辑器/模型目录/草稿存储/注册
   vendor/                typert-remote-info（vendor 自协议包）
 client.js                esbuild 构建产物（提交入库，供 Git 安装直接使用）
-tests/                   8 个测试文件（host/remote/workflow/profiles/compat/settings-ui/composer-ui/artifact）
+tests/                   10 个测试文件 / 118 用例（host/remote/workflow/profiles/compat/settings-ui/composer-ui/cross-matrix/scenario-matrix/artifact）
 docs/                    详情文档（zh/en）
 icon.svg                 插件图标
 ```
@@ -94,5 +96,6 @@ pnpm release patch     # 或 minor / major / 2.1.0
 - 默认档：跟随会话模型、服务默认温度、最低推理档、内置提示词（只读）。
 - 自定义档：名称、模型、温度、推理档、提示词独立保存；插件自动附加命令/引用占位符保护协议。
 - 通过 `cordis.patch.yml` 可覆盖 `maxInputBytes` / `maxOutputTokens` / `maxOutputBytes` / `timeoutMs` 等参数。
+- 若设置面板由其他插件接管（例如 DS Bot 的设置界面），DSH 不向第三方暴露“打开指定设置分区”的能力，右键“配置提示词”无法自动定位，此时请手动打开设置并选择“PromptCraft”；侧栏设置入口始终可用。
 
 详见 [docs/DETAIL.md](docs/DETAIL.md)（中文）与 [docs/DETAIL.en.md](docs/DETAIL.en.md)（英文）。

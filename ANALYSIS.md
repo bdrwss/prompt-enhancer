@@ -64,7 +64,7 @@
 经独立 UI/UX 子代理评审（对照当前 DSH 宿主真实令牌与组件样式）后，已修复：
 
 - **高**：强调色由 `--dsw-alias-brand-primary`（宿主中解析为墨色）改为 `--dsw-alias-link`/`--dsw-alias-state-business-primary`；Toast 自动消失不再抢夺输入焦点（仅点 ✕ 才回焦）；撤销后同步关闭“点击 ✦ 可撤销”成功 Toast。
-- **中**：浮层改用 `--dsw-alias-tooltip-bg/-label`、`--dsw-alias-toast-bg/-label`（暗底白字，与宿主一致）；圆角/阴影改用字面值与令牌兜底；设置行悬停用 `--dsw-alias-interactive-bg-hover`；“详情”入口默认下划线；焦点环跟随 `--dsw-focus-ring-color` 并受宿主指针模态抑制；表单错误按字段加 `aria-invalid`/`aria-describedby`；主按钮渐变两端全部令牌化；成功/警告/错误文字色经 `color-mix` 加深以满足对比度。
+- **中**：浮层改用 `--dsw-alias-tooltip-bg/-label`、`--dsw-alias-toast-bg/-label`（暗底白字，与宿主一致）；圆角/阴影改用字面值与令牌兜底；设置行悬停用 `--dsw-alias-interactive-bg-hover`；“详情”入口改为可聚焦的铅笔图标按钮（摘要卡收起时显示，展开后同一位置切换为收起）；焦点环跟随 `--dsw-focus-ring-color` 并受宿主指针模态抑制；表单错误按字段加 `aria-invalid`/`aria-describedby`；主按钮渐变两端全部令牌化；成功/警告/错误文字色经 `color-mix` 加深以满足对比度。
 - **低**：命中区用 `::before` 扩大、禁用 `+` 按钮的 aria-label 带原因、取消/不可用点击均有 Toast 反馈、hover 提示延迟 400ms 且滚动时隐藏、字符计数 12/18、`prefers-reduced-motion` 下加载动画降速而非停止、断点对齐宿主 767px。
 
 ## 七、安装
