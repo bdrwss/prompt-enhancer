@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "PromptCraft",
+    "description": "润色提示词工具：增强普通提示词和斜杠命令参数并保留交互芯片；支持多个自定义模型与提示词档位、右键直达配置和撤销，绝不自动发送。",
+    "detail": "docs/DETAIL.md"
+  }
+}

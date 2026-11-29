@@ -1,0 +1,4 @@
+- insert:
+    - id: prompt-enhancer
+      name: '@local/prompt-enhancer'
+      config: {}

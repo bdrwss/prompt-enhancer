@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "PromptCraft",
+    "description": "Prompt polishing for DeepSeek Harness: enhances prompts while preserving interactive chips, with custom model and prompt profiles, right-click configuration deep links, and undo. Nothing auto-sends.",
+    "detail": "docs/DETAIL.en.md"
+  }
+}
