@@ -1,0 +1,13 @@
+# Normalize line endings: LF inside the repository and in every working tree,
+# regardless of the operating system the repo is checked out on.
+* text=auto eol=lf
+
+# Binary assets must never go through line-ending conversion.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.woff binary
+*.woff2 binary
