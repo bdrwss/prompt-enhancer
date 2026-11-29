@@ -1,0 +1,5 @@
+# pnpm 11 reads its settings from this file (the "pnpm" field in package.json
+# is ignored, and `onlyBuiltDependencies` was replaced by `allowBuilds`).
+# esbuild runs an install script; it is required for the browser build.
+allowBuilds:
+  esbuild: true

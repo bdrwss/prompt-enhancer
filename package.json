@@ -49,11 +49,6 @@
     "react-dom": "18.3.1",
     "react-test-renderer": "18.3.1"
   },
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "esbuild"
-    ]
-  },
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
