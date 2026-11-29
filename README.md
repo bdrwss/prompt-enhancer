@@ -29,6 +29,7 @@ src/
   vendor/                typert-remote-info（vendor 自协议包）
 client.js                esbuild 构建产物（提交入库，供 Git 安装直接使用）
 tests/                   10 个测试文件 / 118 用例（host/remote/workflow/profiles/compat/settings-ui/composer-ui/cross-matrix/scenario-matrix/artifact）
+e2e/                     浏览器冒烟测试（可选，见 e2e/README.md）
 docs/                    详情文档（zh/en）
 icon.svg                 插件图标
 ```
@@ -44,6 +45,21 @@ pnpm run build:watch  # 监听构建
 ```
 
 构建产物 `client.js` 提交入库，`artifact.test.js` 会用 esbuild 内存构建并逐字节比对，防止产物与源码漂移。因此修改 `src/` 后必须重新执行 `pnpm build` 并提交 `client.js`，否则 CI 会失败。
+
+### 浏览器冒烟测试（可选）
+
+`e2e/smoke.mjs` 用真实浏览器驱动一个正在运行的 DSH Web UI，覆盖星光按钮可见性、悬浮提示、右键「配置提示词」、设置深链、摘要卡与铅笔编辑器的展开/收起；不发送消息、不写入设置，结束时清空自己输入的草稿。测试不引入第三方依赖（Node 22 内置 WebSocket 直连 Chrome DevTools 协议），需要先在本地启动一个独立的 DSH Web 实例：
+
+```bash
+# 首次：把本插件加入 web profile（需要 pnpm 在 PATH 中）
+dsh plugin --profile web add /path/to/prompt-enhancer
+# 启动 DSH Web 并打印带 token 的地址
+dsh web --no-open --port 0
+# 另开终端执行（--headed 可看到浏览器窗口）
+node e2e/smoke.mjs "http://127.0.0.1:<port>/?token=..." --headed
+```
+
+CI 不运行浏览器测试（依赖运行中的 DSH 与本地浏览器），单元测试与构建校验仍由 CI 覆盖。详见 [e2e/README.md](e2e/README.md)。
 
 ## 安装
 

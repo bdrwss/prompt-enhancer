@@ -4,3 +4,6 @@ node_modules/
 
 # release tarballs produced by `pnpm pack`
 /dist/
+
+# screenshots produced by the optional browser smoke test
+/e2e/artifacts/
