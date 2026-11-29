@@ -10,6 +10,7 @@
 
 - 新增 `e2e/smoke.mjs` 浏览器冒烟测试（`pnpm test:e2e`）：真实 Chromium 经 DevTools 协议驱动 DSH Web，覆盖按钮可见性、悬浮提示、右键「配置提示词」、设置深链与摘要卡/铅笔切换，共 10 项断言；不引入第三方依赖，CI 不运行。
 - 新增 `CHANGELOG.md`（Keep a Changelog 1.1.0），补齐 2.0.0 起的版本记录。
+- 发版脚本自动收口 CHANGELOG：把 `[Unreleased]` 条目移入带日期的版本段落并重建空的 `[Unreleased]`，条目为空时拒绝发版；`scripts/changelog.mjs` 新增 7 条单元测试。
 
 ### 变更
 

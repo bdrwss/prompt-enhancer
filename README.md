@@ -28,7 +28,7 @@ src/
     settings/            设置行/页面/编辑器/模型目录/草稿存储/注册
   vendor/                typert-remote-info（vendor 自协议包）
 client.js                esbuild 构建产物（提交入库，供 Git 安装直接使用）
-tests/                   10 个测试文件 / 118 用例（host/remote/workflow/profiles/compat/settings-ui/composer-ui/cross-matrix/scenario-matrix/artifact）
+tests/                   11 个测试文件 / 125 用例（host/remote/workflow/profiles/compat/settings-ui/composer-ui/cross-matrix/scenario-matrix/release-changelog/artifact）
 e2e/                     浏览器冒烟测试（可选，见 e2e/README.md）
 docs/                    详情文档（zh/en）
 icon.svg                 插件图标

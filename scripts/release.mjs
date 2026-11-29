@@ -7,6 +7,7 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
+import { releaseChangelog } from './changelog.mjs'
 
 const root = process.cwd()
 const argv = process.argv.slice(2)
@@ -29,8 +30,11 @@ const run = (command, args) => execFileSync(command, args, { cwd: root, stdio: '
 const capture = (command, args) => execFileSync(command, args, { cwd: root, encoding: 'utf8' }).trim()
 
 const pkgPath = path.join(root, 'package.json')
+const changelogPath = path.join(root, 'CHANGELOG.md')
 const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'))
 const current = pkg.version
+const now = new Date()
+const releaseDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
 
 const semver = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/
 
@@ -76,12 +80,21 @@ if (capture('git', ['ls-remote', '--tags', 'origin', tag])) {
   process.exit(1)
 }
 
+let changelogAfter
+try {
+  changelogAfter = releaseChangelog(readFileSync(changelogPath, 'utf8'), next, releaseDate)
+} catch (error) {
+  console.error(`CHANGELOG.md 无法收口：${error.message}`)
+  process.exit(1)
+}
+
 console.log(`\n发版计划: ${current} -> ${next}  (tag ${tag})`)
 console.log('  1. pnpm build       重新生成 client.js')
 console.log(skipTests ? '  2. 跳过测试 (--skip-tests)' : '  2. node --test tests/*.test.js')
-console.log('  3. 更新 package.json 版本并提交 chore(release): ' + tag)
-console.log('  4. 创建附注 tag ' + tag)
-console.log(noPush ? '  5. 不推送 (--no-push)' : '  5. 推送 main 与 tag（触发 Release workflow）')
+console.log(`  3. 收口 CHANGELOG.md（[Unreleased] -> [${next}] - ${releaseDate}）`)
+console.log('  4. 更新 package.json 版本并提交 chore(release): ' + tag)
+console.log('  5. 创建附注 tag ' + tag)
+console.log(noPush ? '  6. 不推送 (--no-push)' : '  6. 推送 main 与 tag（触发 Release workflow）')
 
 if (dryRun) {
   console.log('\n--dry-run：未改动任何文件。\n')
@@ -94,8 +107,9 @@ try {
 
   pkg.version = next
   writeFileSync(pkgPath, `${JSON.stringify(pkg, null, 2)}\n`, 'utf8')
+  writeFileSync(changelogPath, changelogAfter, 'utf8')
 
-  run('git', ['add', 'package.json', 'client.js'])
+  run('git', ['add', 'package.json', 'client.js', 'CHANGELOG.md'])
   run('git', ['commit', '-m', `chore(release): ${tag}`])
   run('git', ['tag', '-a', tag, '-m', tag])
 
@@ -109,6 +123,6 @@ try {
   else console.log('  tag 已推送，Release workflow 正在创建 GitHub Release。\n')
 } catch (error) {
   console.error(`\n✗ 发版中断: ${error.message}`)
-  console.error('  可用 `git status` 检查工作区；提交与 tag 未完成时可用 `git checkout -- package.json` 还原版本号。')
+  console.error('  可用 `git status` 检查工作区；提交与 tag 未完成时可用 `git checkout -- package.json CHANGELOG.md` 还原版本号与 CHANGELOG。')
   process.exit(1)
 }
