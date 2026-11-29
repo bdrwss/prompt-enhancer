@@ -1,6 +1,6 @@
 {
   "name": "@local/prompt-enhancer",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "private": true,
   "description": "Enhance drafts while preserving interactive command and reference chips, with configurable model and prompt profiles and a polished UI.",
   "type": "module",
