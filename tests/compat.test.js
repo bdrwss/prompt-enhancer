@@ -40,6 +40,23 @@ test('settings navigation finds openSection on the entry store or its options', 
   )
 })
 
+test('a foreign settings shell without a store handle fails fast instead of waiting', async () => {
+  let subscribed = false
+  const started = Date.now()
+  await assert.rejects(
+    () => openSettingsSection({
+      slots: {
+        // DS Bot-shaped occupant: the seat is taken, but no store handle is published.
+        entries: () => [{ options: { inject: () => ({ hooks: {} }) } }],
+        subscribe: () => { subscribed = true; return () => {} },
+      },
+    }, 'prompt-enhancer', { timeoutMs: 5000 }),
+    /settings/i,
+  )
+  assert.ok(Date.now() - started < 1000, 'rejects without waiting for the timeout')
+  assert.equal(subscribed, false)
+})
+
 test('a missing context-menu API or throwing slot leaves other surfaces registered', () => {
   const registered = []
   const warn = console.warn

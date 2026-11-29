@@ -104,6 +104,27 @@ test('settings deep link waits for a lazily registered shell store and succeeds'
   assert.deepEqual(opened, ['prompt-enhancer'])
 })
 
+test('a shell that registers without the store handle rejects instead of hanging', async () => {
+  const listeners = new Set()
+  const ctx = {
+    slots: {
+      entries: () => [],
+      subscribe(name, listener) {
+        assert.equal(name, 'sidebar.settings')
+        listeners.add(listener)
+        return () => listeners.delete(listener)
+      },
+    },
+  }
+  const work = openSettingsSection(ctx, SETTINGS_SECTION_ID, { timeoutMs: 1000 })
+  setTimeout(() => {
+    // 外来设置壳占位，但不发布可编程的 store 句柄
+    ctx.slots.entries = () => [{ options: { children: {} } }]
+    for (const listener of [...listeners]) listener()
+  }, 20)
+  await assert.rejects(work, /settings/i)
+})
+
 test('buildSystemPrompt preserves default behavior and injects mandatory protocol for custom and structured requests', () => {
   const defaultProfile = { kind: 'default', system: SYSTEM_PROMPT }
   assert.equal(buildSystemPrompt(defaultProfile, { prompt: 'Fix login' }), SYSTEM_PROMPT)
