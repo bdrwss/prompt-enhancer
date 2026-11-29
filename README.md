@@ -65,7 +65,28 @@ pnpm build
 
 然后在 **插件 → 添加插件** 中选择该目录的绝对路径。本地目录是 link 模式，修改源码后执行 `pnpm build` 并重启 DSH 即可生效。
 
+### 方式三：从 Release tarball 安装
+
+在 [Releases](https://github.com/bdrwss/prompt-enhancer/releases) 下载 `local-prompt-enhancer-X.Y.Z.tgz`（已包含构建好的 `client.js`），在 **插件 → 添加插件** 中粘贴该 tarball 的下载 URL 或本地路径。
+
 > 本插件与原版同名同 id（`@local/prompt-enhancer` / `prompt-enhancer`）。若已安装旧版或同 id 插件，会被原位替换，请勿同时启用两者。
+
+## 发版
+
+```bash
+pnpm release patch     # 或 minor / major / 2.1.0
+```
+
+脚本依次执行：重新构建 `client.js` → 跑全部测试 → 更新 `package.json` 版本 → 提交 `chore(release): vX.Y.Z` → 创建附注 tag `vX.Y.Z` → 推送 `main` 与 tag。
+
+推送 tag 后 [Release workflow](.github/workflows/release.yml) 自动执行：
+
+1. 校验 tag 与 `package.json` 版本一致；
+2. 重新构建并校验提交的 `client.js` 与源码一致（漂移即失败）；
+3. 运行语法检查与全部测试；
+4. `pnpm pack` 生成安装包，创建 GitHub Release 并上传 tarball 附件。
+
+选项：`--dry-run` 只打印计划、不改文件；`--skip-tests` 跳过测试；`--no-push` 只提交并打 tag、不推送。
 
 ## 配置
 

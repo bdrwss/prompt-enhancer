@@ -1,3 +1,6 @@
 node_modules/
 *.log
 .DS_Store
+
+# release tarballs produced by `pnpm pack`
+/dist/
