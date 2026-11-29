@@ -89,10 +89,10 @@ try {
 }
 
 console.log(`\n发版计划: ${current} -> ${next}  (tag ${tag})`)
-console.log('  1. pnpm build       重新生成 client.js')
-console.log(skipTests ? '  2. 跳过测试 (--skip-tests)' : '  2. node --test tests/*.test.js')
-console.log(`  3. 收口 CHANGELOG.md（[Unreleased] -> [${next}] - ${releaseDate}）`)
-console.log('  4. 更新 package.json 版本并提交 chore(release): ' + tag)
+console.log(`  1. 更新 package.json 版本并收口 CHANGELOG.md（[Unreleased] -> [${next}] - ${releaseDate}）`)
+console.log('  2. pnpm build       重新生成 client.js')
+console.log(skipTests ? '  3. 跳过测试 (--skip-tests)' : '  3. node --test tests/*.test.js')
+console.log('  4. 提交 chore(release): ' + tag)
 console.log('  5. 创建附注 tag ' + tag)
 console.log(noPush ? '  6. 不推送 (--no-push)' : '  6. 推送 main 与 tag（触发 Release workflow）')
 
@@ -102,12 +102,15 @@ if (dryRun) {
 }
 
 try {
-  run(process.execPath, ['scripts/build.mjs'])
-  if (!skipTests) run(process.execPath, ['--test', 'tests/*.test.js'])
-
+  // Bump first, then build and test: the suite then validates the exact state
+  // being committed. A stale version pin in artifact.test.js previously slipped
+  // through because tests ran before the bump.
   pkg.version = next
   writeFileSync(pkgPath, `${JSON.stringify(pkg, null, 2)}\n`, 'utf8')
   writeFileSync(changelogPath, changelogAfter, 'utf8')
+
+  run(process.execPath, ['scripts/build.mjs'])
+  if (!skipTests) run(process.execPath, ['--test', 'tests/*.test.js'])
 
   run('git', ['add', 'package.json', 'client.js', 'CHANGELOG.md'])
   run('git', ['commit', '-m', `chore(release): ${tag}`])

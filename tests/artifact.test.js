@@ -52,7 +52,7 @@ test('browser artifact exactly matches an in-memory build of the current sources
 test('manifest resources exist and the icon is a flat, transparent SVG', async () => {
   const manifest = JSON.parse(await read('package.json'))
   assert.equal(manifest.name, '@local/prompt-enhancer')
-  assert.equal(manifest.version, '2.0.0')
+  assert.match(manifest.version, /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/)
   assert.equal(manifest.dsh.bundle.patch, './cordis.patch.yml')
   assert.equal(manifest.dsh.client.platform, 'web')
   assert.ok(manifest.dsh.client.inject.includes('@deepseek-ai/dsh-client-ui-settings'))
