@@ -59,14 +59,30 @@ jobs:
       # One step so the background host lives in the same shell as the test.
       - name: Boot DSH web with this plugin and run the smoke test
         run: |
-          set -euo pipefail
+          set -uo pipefail
           export PATH="$RUNNER_TEMP/dsh-prefix/bin:$PATH"
           # Fully isolated DSH home: the test must never see a real profile.
           export DSH_HOME="$RUNNER_TEMP/dsh-home"
           mkdir -p "$DSH_HOME"
 
-          dsh --profile web --dump-config > /dev/null
-          dsh plugin --profile web add "$GITHUB_WORKSPACE"
+          # Surface the tail of a failed command in an annotation, so a red run
+          # is diagnosable without downloading logs.
+          fail() {
+            local text
+            text="$(printf '%s' "$1" | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+            echo "::error title=E2E bootstrap::$text"
+            exit 1
+          }
+
+          dsh --profile web --dump-config > "$RUNNER_TEMP/dump.log" 2>&1 \
+            || fail "dsh --profile web --dump-config failed: $(tail -c 2500 "$RUNNER_TEMP/dump.log")"
+          echo "::notice title=profile::web profile materialised"
+
+          dsh plugin --profile web add "$GITHUB_WORKSPACE" > "$RUNNER_TEMP/plugin.log" 2>&1 \
+            || fail "dsh plugin add failed: $(tail -c 2500 "$RUNNER_TEMP/plugin.log")"
+          echo "::notice title=plugin::$(tail -2 "$RUNNER_TEMP/plugin.log" | tr '\n' ' ')"
+
+          echo "::notice title=browser::$(google-chrome --version 2>/dev/null || chromium --version 2>/dev/null || echo 'no chromium-family browser found')"
 
           dsh web --no-open --port 0 > "$RUNNER_TEMP/dsh-web.log" 2>&1 &
           DSH_PID=$!
@@ -79,13 +95,12 @@ jobs:
             sleep 1
           done
           if [ -z "$url" ]; then
-            echo "::error::dsh web did not print an authenticated URL within 240s"
-            cat "$RUNNER_TEMP/dsh-web.log"
-            exit 1
+            fail "dsh web did not print an authenticated URL within 240s: $(tail -c 2500 "$RUNNER_TEMP/dsh-web.log")"
           fi
-          echo "E2E_DSH_URL=$url" >> "$GITHUB_ENV"
+          echo "::notice title=web::authenticated URL ready"
 
-          node e2e/smoke.mjs "$url"
+          node e2e/smoke.mjs "$url" \
+            || fail "smoke test failed: $(tail -c 2500 "$RUNNER_TEMP/dsh-web.log")"
 
       - name: Upload failure screenshots
         if: always()
