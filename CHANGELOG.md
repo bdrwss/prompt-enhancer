@@ -10,6 +10,13 @@
 
 - 新增 `.github/workflows/e2e.yml`：在 PR、main 推送、每日定时与手动触发时自动运行浏览器冒烟测试（固定 DSH 版本、隔离 `DSH_HOME`、解析 token URL、失败上传截图并把 smoke 输出与页面状态写入公开注解）；当前为 advisory 非 required check。
 - 浏览器冒烟测试适配全新 profile 与 Linux headless：关闭首次运行的账号登录/预览提示弹窗、通过 `documentsDirectory` 补丁创建默认工作区、模拟页面焦点，并在失败时输出 DOM 诊断；`e2e/profile-patch.yml` 记录首次运行所需的 profile 覆盖。
+- 新增 `pnpm lint`（oxlint，`--deny-warnings` 门槛）与 `.oxlintrc.json`，并清理存量未使用变量/导入/参数、可选 catch 绑定等告警。
+- 新增 `pnpm coverage`：Node 内置覆盖率并强制 line ≥ 90%，CI 中把 line/branch/functions 摘要写入 Actions step summary。
+
+### 变更
+
+- `pnpm check` 从手工文件清单改为扫描仓库内全部 `.js/.mjs`（自动覆盖新增文件，避免再次漏检）。
+- CI 扩展为 **Ubuntu + Windows** 双平台矩阵，并新增 lint 与覆盖率步骤。
 
 ## [2.0.1] - 2026-11-30
 
