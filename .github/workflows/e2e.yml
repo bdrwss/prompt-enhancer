@@ -85,6 +85,10 @@ jobs:
             || fail "dsh --profile web --dump-config failed: $(tail -c 2500 "$RUNNER_TEMP/dump.log")"
           echo "::notice title=profile::web profile materialised"
 
+          # Start the fresh profile past first-run chrome (account sign-in and
+          # preview notice), which would otherwise cover the composer.
+          cp "$GITHUB_WORKSPACE/e2e/profile-patch.yml" "$DSH_HOME/profiles/web/cordis.patch.yml"
+
           dsh plugin --profile web add "$GITHUB_WORKSPACE" > "$RUNNER_TEMP/plugin.log" 2>&1 \
             || fail "dsh plugin add failed: $(tail -c 2500 "$RUNNER_TEMP/plugin.log")"
           echo "::notice title=plugin::$(tail -2 "$RUNNER_TEMP/plugin.log" | tr '\n' ' ')"

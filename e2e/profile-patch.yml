@@ -1,0 +1,19 @@
+# Profile patch applied to the isolated web profile before the smoke test.
+#
+# A brand-new DSH home starts in first-run chrome: the account sign-in dialog
+# covers the composer (there is no credential store on a CI runner) and the
+# preview notice covers it again. Both are irrelevant to this plugin's UI, so
+# mark first-run completion the same way a configured profile does.
+
+- id: ui-settings-account
+  config:
+    version: 1
+    step: done
+    purpose: development
+    process: detailed
+    completion: completed
+    usage: detailed
+
+- id: ui-settings-general
+  config:
+    welcomeNoticeVersion: 2026-09-28.1
