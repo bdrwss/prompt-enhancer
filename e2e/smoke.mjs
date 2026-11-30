@@ -60,20 +60,44 @@ function check(label) {
   console.log(`  ✓ ${label}`)
 }
 
-async function dismissPreviewNotice(cdp) {
-  const dismissed = await evaluate(cdp, () => {
-    const dialog = document.querySelector('[role="dialog"]')
-    if (dialog === null) return false
-    const button = [...dialog.querySelectorAll('button')]
-      .find(candidate => /^(继续|Continue)$/.test(candidate.textContent.trim()))
-    if (button === undefined) return false
-    button.click()
-    return true
-  })
-  if (dismissed) {
-    await waitFor(cdp, () => document.querySelector('[role="dialog"]') === null, { label: 'preview notice to close' })
-    check('dismissed the preview notice')
+/**
+ * Let the harness finish mounting before touching the composer.
+ *
+ * A fresh profile shows the preview notice roughly a second after the composer
+ * exists, and while it is open the page is inert. Dismiss every Continue
+ * button as it appears, then require a short quiet window in which the
+ * composer can actually take focus.
+ */
+async function settleUi(cdp) {
+  const started = Date.now()
+  let quietSince = Date.now()
+  let dismissed = false
+  while (Date.now() - started < 15_000) {
+    const action = await evaluate(cdp, () => {
+      for (const dialog of document.querySelectorAll('[role="dialog"]')) {
+        const button = [...dialog.querySelectorAll('button')]
+          .find(candidate => /^(继续|Continue)$/.test(candidate.textContent.trim()))
+        if (button !== undefined) {
+          button.click()
+          return 'dismissed'
+        }
+      }
+      const composer = document.querySelector('[data-composer-input]')
+      if (composer === null) return 'waiting'
+      composer.focus()
+      return document.activeElement === composer || composer.contains(document.activeElement) ? 'ready' : 'blocked'
+    })
+    if (action === 'dismissed') {
+      dismissed = true
+      quietSince = Date.now()
+    } else if (action === 'ready') {
+      if (Date.now() - quietSince > 1_500) break
+    } else {
+      quietSince = Date.now()
+    }
+    await new Promise(resolve => setTimeout(resolve, 200))
   }
+  if (dismissed) check('dismissed the preview notice')
 }
 
 async function composerText(cdp) {
@@ -103,7 +127,7 @@ async function main() {
 
     await waitFor(cdp, sel => document.querySelector(sel) !== null, { label: 'composer', args: [COMPOSER], timeoutMs: 30_000 })
     check('harness UI loaded')
-    await dismissPreviewNotice(cdp)
+    await settleUi(cdp)
 
     if ((await composerText(cdp)) !== '') {
       if (process.env.E2E_ALLOW_DIRTY === '1') {

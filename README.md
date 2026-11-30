@@ -61,6 +61,8 @@ node e2e/smoke.mjs "http://127.0.0.1:<port>/?token=..." --headed
 
 CI 不运行浏览器测试（依赖运行中的 DSH 与本地浏览器），单元测试与构建校验仍由 CI 覆盖。详见 [e2e/README.md](e2e/README.md)。
 
+此外 `.github/workflows/e2e.yml` 会在 **PR、main 推送、每日定时与手动触发**时自动完成上面三步（安装 DSH CLI → 建隔离 web profile → 启动并跑 smoke），失败时上传截图。它是 **advisory**（非 required check），红灯不会阻断合并；稳定观察一段时间后可把 `smoke` job 加入分支保护的 required checks。
+
 ## 安装
 
 本插件针对 DSH 0.2.2-rc.5 生态构建，请使用相同或相近的 DSH 版本。

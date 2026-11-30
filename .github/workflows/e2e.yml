@@ -1,0 +1,98 @@
+name: E2E (browser smoke)
+
+# Drives the real Web UI of an isolated DSH instance with e2e/smoke.mjs.
+#
+# This workflow is ADVISORY: it is not part of the required "build + check +
+# test" job, so a red run here does not block a merge. Once it has stayed green
+# across a few weeks, add the `smoke` job as a required status check and remove
+# this note. Failures still upload the screenshots e2e/smoke.mjs saves.
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    # 18:00 UTC = 02:00 Asia/Shanghai, when the machine is idle.
+    - cron: '0 18 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  DSH_VERSION: 0.2.2-rc.5
+
+jobs:
+  smoke:
+    name: browser smoke (advisory)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Fully isolated DSH home: the test must never see a real profile.
+      DSH_HOME: ${{ runner.temp }}/dsh-home
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # The plugin is installed with `dsh plugin`, which shells out to pnpm.
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 11.28.5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      # --ignore-scripts keeps the install deterministic across npm versions:
+      # the native helpers only back terminal/tool features the smoke test never
+      # touches, and DSH boots without them.
+      - name: Install DSH CLI
+        run: |
+          npm install --global --prefix "$RUNNER_TEMP/dsh-prefix" \
+            --no-audit --no-fund --ignore-scripts "@deepseek-ai/dsh@$DSH_VERSION"
+          echo "$RUNNER_TEMP/dsh-prefix/bin" >> "$GITHUB_PATH"
+
+      # One step so the background host lives in the same shell as the test.
+      - name: Boot DSH web with this plugin and run the smoke test
+        run: |
+          set -euo pipefail
+          export PATH="$RUNNER_TEMP/dsh-prefix/bin:$PATH"
+          mkdir -p "$DSH_HOME"
+
+          dsh --profile web --dump-config > /dev/null
+          dsh plugin --profile web add "$GITHUB_WORKSPACE"
+
+          dsh web --no-open --port 0 > "$RUNNER_TEMP/dsh-web.log" 2>&1 &
+          DSH_PID=$!
+          trap 'kill "$DSH_PID" 2>/dev/null || true' EXIT
+
+          url=""
+          for attempt in $(seq 1 240); do
+            url="$(grep -o 'http://127\.0\.0\.1:[0-9]*/?token=[^ ]*' "$RUNNER_TEMP/dsh-web.log" | head -1 || true)"
+            if [ -n "$url" ]; then break; fi
+            sleep 1
+          done
+          if [ -z "$url" ]; then
+            echo "::error::dsh web did not print an authenticated URL within 240s"
+            cat "$RUNNER_TEMP/dsh-web.log"
+            exit 1
+          fi
+          echo "E2E_DSH_URL=$url" >> "$GITHUB_ENV"
+
+          node e2e/smoke.mjs "$url"
+
+      - name: Upload failure screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-artifacts
+          path: e2e/artifacts
+          if-no-files-found: ignore
+          retention-days: 7
