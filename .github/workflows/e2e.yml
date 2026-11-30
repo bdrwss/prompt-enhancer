@@ -32,9 +32,6 @@ jobs:
     name: browser smoke (advisory)
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    env:
-      # Fully isolated DSH home: the test must never see a real profile.
-      DSH_HOME: ${{ runner.temp }}/dsh-home
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -64,6 +61,8 @@ jobs:
         run: |
           set -euo pipefail
           export PATH="$RUNNER_TEMP/dsh-prefix/bin:$PATH"
+          # Fully isolated DSH home: the test must never see a real profile.
+          export DSH_HOME="$RUNNER_TEMP/dsh-home"
           mkdir -p "$DSH_HOME"
 
           dsh --profile web --dump-config > /dev/null
