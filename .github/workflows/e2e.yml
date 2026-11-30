@@ -88,6 +88,16 @@ jobs:
           # Start the fresh profile past first-run chrome (account sign-in and
           # preview notice), which would otherwise cover the composer.
           cp "$GITHUB_WORKSPACE/e2e/profile-patch.yml" "$DSH_HOME/profiles/web/cordis.patch.yml"
+          # Linux has no Documents directory for xdg-user-dir to report, so the
+          # first-use workspace cannot be created and the composer stays inert.
+          # Point the workspace controller at a runner-local absolute directory.
+          mkdir -p "$RUNNER_TEMP/dsh-documents"
+          cat >> "$DSH_HOME/profiles/web/cordis.patch.yml" <<EOF
+
+- id: workspace-controller
+  config:
+    documentsDirectory: $RUNNER_TEMP/dsh-documents
+EOF
 
           dsh plugin --profile web add "$GITHUB_WORKSPACE" > "$RUNNER_TEMP/plugin.log" 2>&1 \
             || fail "dsh plugin add failed: $(tail -c 2500 "$RUNNER_TEMP/plugin.log")"
