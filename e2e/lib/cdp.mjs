@@ -157,6 +157,10 @@ export async function openPage(browser) {
   const cdp = await connect(target.webSocketDebuggerUrl)
   await cdp.send('Page.enable')
   await cdp.send('Runtime.enable')
+  // Headless browsers do not always grant the page real focus, and Lexical only
+  // accepts input while the document is focused. Emulate focus like Playwright.
+  try { await cdp.send('Emulation.setFocusEmulationEnabled', { enabled: true }) } catch {}
+  try { await cdp.send('Page.bringToFront') } catch {}
   return cdp
 }
 

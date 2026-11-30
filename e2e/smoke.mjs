@@ -266,16 +266,23 @@ async function main() {
     console.error(`\nFAIL — ${error.message}`)
     if (cdp !== undefined) {
       try {
-        const diagnostics = await evaluate(cdp, () => ({
-          url: location.href,
-          dialogs: [...document.querySelectorAll('[role="dialog"]')].map(dialog => ({
-            aria: dialog.getAttribute('aria-label'),
-            buttons: [...dialog.querySelectorAll('button')].map(button => button.textContent.trim()).filter(Boolean),
-          })),
-          composer: document.querySelector('[data-composer-input]') !== null,
-          enhancementButton: document.querySelector('button.dsh-pe-button') !== null,
-          bodyStart: document.body.innerText.replace(/\s+/g, ' ').slice(0, 300),
-        }))
+        const diagnostics = await evaluate(cdp, () => {
+          const composer = document.querySelector('[data-composer-input]')
+          return {
+            url: location.href,
+            hasFocus: document.hasFocus(),
+            dialogs: [...document.querySelectorAll('[role="dialog"]')].map(dialog => ({
+              aria: dialog.getAttribute('aria-label'),
+              buttons: [...dialog.querySelectorAll('button')].map(button => button.textContent.trim()).filter(Boolean),
+            })),
+            composer: composer !== null,
+            composerPhase: composer?.getAttribute('data-phase') ?? null,
+            composerEditable: composer?.getAttribute('contenteditable') ?? null,
+            composerDisabled: composer?.getAttribute('aria-disabled') ?? null,
+            enhancementButton: document.querySelector('button.dsh-pe-button') !== null,
+            bodyStart: document.body.innerText.replace(/\s+/g, ' ').slice(0, 300),
+          }
+        })
         console.error(`diagnostics: ${JSON.stringify(diagnostics)}`)
       } catch {}
       try {
