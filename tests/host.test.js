@@ -21,15 +21,17 @@ test('plain JavaScript Remote decoration and Host manifest are valid', () => {
   const instance = Object.create(PromptEnhancerService.prototype)
   markRemote(instance, 'enhance')
   markRemote(instance, 'listModels')
+  markRemote(instance, 'preview')
   const descriptor = PromptEnhancerService.prototype['@deepseek-ai/dsh-typert-protocol/remote-methods']
   assert.equal(descriptor.version, 1)
-  assert.equal(descriptor.methods.length, 2)
+  assert.equal(descriptor.methods.length, 3)
   assert.equal(descriptor.methods[0].method, 'enhance')
   assert.equal(descriptor.methods[0].invocation.kind, 'direct')
   assert.equal(descriptor.methods[1].method, 'listModels')
+  assert.equal(descriptor.methods[2].method, 'preview')
   const manifest = validateTypertManifest('@local/prompt-enhancer', createHostManifest())
   assert.equal(manifest.face, 'host')
-  assert.equal(manifest.invocations.length, 2)
+  assert.equal(manifest.invocations.length, 3)
 })
 
 test('Host service activates with the current Cordis root protocol', async () => {
@@ -445,4 +447,53 @@ test('Host repairs slash-command prefix violations and accepts JSON-wrapped resp
   assert.equal(calls.length, 2)
   const repairRequest = JSON.parse(calls[1].messages[0].content[0].text.slice(calls[1].messages[0].content[0].text.lastIndexOf('\n') + 1))
   assert.match(repairRequest.violation, /slash command prefix "\/goal"/)
+})
+
+test('preview uses the active custom profile route and rewrites only the sample', async () => {
+  const { service, captured } = hostStub({
+    chunks: textChunks('Rewritten sample'),
+    activeProfile: 'precise',
+    profiles: customProfiles,
+  })
+  const result = await service.runPreview({ prompt: '  fix login  ' }, new AbortController().signal)
+  assert.deepEqual(result, { text: 'Rewritten sample' })
+  // No Session lookup happens for a settings preview.
+  assert.equal(captured.sessionId, undefined)
+  assert.equal(captured.prepare.provider, 'provider-a')
+  assert.equal(captured.prepare.model, 'model-a')
+  assert.equal(captured.prepare.temperature, 0)
+  assert.equal(captured.options.reasoningEffort, 'max')
+  const turnText = captured.options.messages[0].content[0].text
+  assert.ok(turnText.includes('第一套提示词'))
+  assert.deepEqual(JSON.parse(turnText.slice(turnText.lastIndexOf('\n') + 1)), { prompt: 'fix login' })
+})
+
+test('preview of the default profile falls back to the configured agent route', async () => {
+  const { service, captured } = hostStub({ activeProfile: 'default' })
+  const result = await service.runPreview({ prompt: 'hello' }, new AbortController().signal)
+  assert.deepEqual(result, { text: 'Improved' })
+  assert.equal(captured.sessionId, undefined)
+  assert.equal(captured.prepare.provider, 'default-provider')
+  assert.equal(captured.prepare.model, 'default-model')
+  // The default profile keeps the legacy least-reasoning behavior.
+  assert.equal(captured.options.reasoningEffort, 'off')
+  assert.equal('temperature' in captured.prepare, false)
+})
+
+test('preview rejects an empty sample, an oversized sample, and a missing default route', async () => {
+  const { service } = hostStub({ activeProfile: 'default' })
+  await assert.rejects(
+    service.runPreview({ prompt: '   ' }, new AbortController().signal),
+    error => error.code === 'promptEnhancer/empty-input',
+  )
+  await assert.rejects(
+    service.runPreview({ prompt: 'x'.repeat(40000) }, new AbortController().signal),
+    error => error.code === 'promptEnhancer/input-too-large',
+  )
+  const { service: noRoute } = hostStub({ activeProfile: 'default' })
+  noRoute.ctx.agentDefaultModel = { currentSelection: () => undefined }
+  await assert.rejects(
+    noRoute.runPreview({ prompt: 'hello' }, new AbortController().signal),
+    error => error.code === 'promptEnhancer/unavailable',
+  )
 })

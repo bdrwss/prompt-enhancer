@@ -20,9 +20,10 @@ export async function apply(ctx) {
     const actions = {
       enhance: (request, signal) => child.remote.promptEnhancer.enhance(request, signal),
       listModels: (request, signal) => child.remote.promptEnhancer.listModels(request, signal),
+      preview: (request, signal) => child.remote.promptEnhancer.preview(request, signal),
       profileForm: form,
     }
-    registerPromptSettings(child, { form, navigation, listModels: actions.listModels })
+    registerPromptSettings(child, { form, navigation, listModels: actions.listModels, preview: actions.preview })
     child.slots.inject('conversation.input.right', () => child.slots.register({
       name: 'conversation.input.right',
       id: 'prompt-enhancer',

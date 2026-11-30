@@ -1,10 +1,11 @@
 import React from 'react'
 import { DEFAULT_PROFILE_ID } from '../../profiles.js'
-import { ChevronDownIcon, DownloadIcon, EditIcon, PlusIcon, PromptLogoIcon, TrashIcon, UploadIcon } from '../icons.js'
+import { ChevronDownIcon, DownloadIcon, EditIcon, PlayIcon, PlusIcon, PromptLogoIcon, TrashIcon, UploadIcon } from '../icons.js'
 import { Styles } from '../styles.js'
-import { CustomEditor, DefaultEditor, Notice, ProfileSummaryCard } from './components.js'
+import { CustomEditor, DefaultEditor, Notice, ProfilePreviewPanel, ProfileSummaryCard } from './components.js'
 import { profileName } from './helpers.js'
 import { downloadTextFile } from './transfer.js'
+import { usePreviewRunner } from './use-preview.js'
 import { PENDING_PROFILE_VALUE, useProfileEditor } from './use-profile-editor.js'
 
 const h = React.createElement
@@ -12,7 +13,7 @@ const h = React.createElement
 export { PENDING_PROFILE_VALUE }
 
 /** The Prompt enhancement settings section. */
-export function ProfileSettingsPage({ form, navigation, listModels, draftStore, t }) {
+export function ProfileSettingsPage({ form, navigation, listModels, draftStore, t, preview }) {
   const {
     snapshot, value, active, profiles, activeProfile, activeExists,
     models, loadModels, busy, notice, error,
@@ -22,6 +23,7 @@ export function ProfileSettingsPage({ form, navigation, listModels, draftStore, 
     readOnlyNotice, hasNotices, pendingLabel,
     actions,
   } = useProfileEditor({ form, navigation, draftStore, listModels, t })
+  const previewRunner = usePreviewRunner({ preview, t, resetKey: active })
 
   const importInput = React.useRef(null)
   const onExport = () => {
@@ -125,7 +127,18 @@ export function ProfileSettingsPage({ form, navigation, listModels, draftStore, 
               'aria-label': addDisabled ? addTitle : t('addProfile'),
               title: addTitle,
               onClick: () => { actions.addProfile() },
-            }, h(PlusIcon)))),
+            }, h(PlusIcon)),
+            h('button', {
+              id: 'dsh-pe-preview-toggle',
+              type: 'button',
+              className: `dsh-pe-icon-btn${previewRunner.open ? ' dsh-pe-icon-btn-primary' : ''}`,
+              disabled: busy || isCreating,
+              'aria-expanded': previewRunner.open,
+              'aria-controls': 'dsh-pe-preview',
+              'aria-label': previewRunner.open ? t('previewClose') : t('previewOpen'),
+              title: isCreating ? t('previewWhileEditing') : (previewRunner.open ? t('previewClose') : t('previewOpen')),
+              onClick: previewRunner.toggle,
+            }, h(PlayIcon)))),
         showModelStatus ? h('div', { className: 'dsh-pe-model-status' },
           models.status === 'loading' ? h('span', { className: 'dsh-pe-hint' }, t('modelsLoading')) : null,
           models.status === 'error' ? h(React.Fragment, null,
@@ -166,6 +179,14 @@ export function ProfileSettingsPage({ form, navigation, listModels, draftStore, 
                   onCancelCreate: actions.cancelCreate,
                   onTogglePrompt: actions.togglePrompt,
                 })),
+        previewRunner.open ? h(ProfilePreviewPanel, {
+          t,
+          sample: previewRunner.sample,
+          state: previewRunner.state,
+          onChange: previewRunner.setSample,
+          onRun: () => { void previewRunner.run() },
+          onCancel: previewRunner.cancel,
+        }) : null,
       hasNotices ? h('div', { className: 'dsh-pe-notices' },
         !activeExists ? h(Notice, { kind: 'warn' }, t('invalidActive')) : null,
         readOnlyNotice ? h(Notice, { kind: 'warn' }, t('readOnly')) : null,

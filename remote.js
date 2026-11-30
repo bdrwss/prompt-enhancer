@@ -8,6 +8,8 @@ let resultSchemaValue
 let emptyRequestSchemaValue
 let strictEmptyRequestSchemaValue
 let modelListResultSchemaValue
+let previewRequestSchemaValue
+let strictPreviewRequestSchemaValue
 
 const referenceFields = () => ({
   marker: z.string().min(1),
@@ -34,6 +36,9 @@ const strictRequestFields = () => ({
 
 const requestSchema = () => (requestSchemaValue ??= z.object(requestFields()))
 const strictRequestSchema = () => (strictRequestSchemaValue ??= z.strictObject(strictRequestFields()))
+
+const previewRequestSchema = () => (previewRequestSchemaValue ??= z.object({ prompt: z.string().min(1) }))
+const strictPreviewRequestSchema = () => (strictPreviewRequestSchemaValue ??= z.strictObject({ prompt: z.string().min(1) }))
 
 const resultSchema = () => (resultSchemaValue ??= z.object({
   text: z.string().min(1),
@@ -118,6 +123,13 @@ const requestJsonSchema = (additionalProperties) => ({
   additionalProperties,
 })
 
+const previewRequestJsonSchema = additionalProperties => ({
+  type: 'object',
+  properties: { prompt: { type: 'string', minLength: 1 } },
+  required: ['prompt'],
+  additionalProperties,
+})
+
 /** Client-callable enhancement and model-catalog endpoints. Host and browser tests compare this contract. */
 export const TYPERT_REMOTE = createTypertRemoteInfo({
   package: PACKAGE,
@@ -160,6 +172,43 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         },
       },
       sourceLocation: { file: 'index.js', line: 174, column: 3 },
+    },
+    'promptEnhancer/preview': {
+      service: 'promptEnhancer',
+      description: 'Preview the saved active profile against a sample prompt without touching any draft.',
+      invocation: { kind: 'direct' },
+      parameters: [{
+        name: 'request',
+        wire: 'request',
+        description: 'A sample prompt to rewrite; no Session identity is involved.',
+        source: 'json',
+        codec: {
+          mode: 'strict',
+          typeSymbol: `${PACKAGE}#PreviewRequest`,
+          create: previewRequestSchema,
+          jsonSchema: previewRequestJsonSchema(true),
+        },
+        strictCodec: {
+          mode: 'strict',
+          typeSymbol: `${PACKAGE}#PreviewRequest`,
+          create: strictPreviewRequestSchema,
+          jsonSchema: previewRequestJsonSchema(false),
+        },
+      }],
+      cancellation: { parameter: 'signal' },
+      result: {
+        mode: 'strict',
+        typeSymbol: `${PACKAGE}#EnhanceResult`,
+        create: resultSchema,
+        description: 'A complete, non-empty rewrite of the sample prompt.',
+        jsonSchema: {
+          type: 'object',
+          properties: { text: { type: 'string', minLength: 1 } },
+          required: ['text'],
+          additionalProperties: true,
+        },
+      },
+      sourceLocation: { file: 'index.js', line: 61, column: 3 },
     },
     'promptEnhancer/listModels': {
       service: 'promptEnhancer',

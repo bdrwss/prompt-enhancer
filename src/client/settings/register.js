@@ -10,7 +10,7 @@ const NS = 'prompt-enhancer'
 const SECTION_ID = SETTINGS_SECTION_ID
 
 /** Register all Client surfaces owned by the profile settings feature. */
-export function registerPromptSettings(ctx, { form, navigation, listModels }) {
+export function registerPromptSettings(ctx, { form, navigation, listModels, preview }) {
   const t = ctx.locale.bind(NS)
   const openPage = () => openSettingsSection(ctx, SECTION_ID)
   const draftStore = createProfileDraftStore()
@@ -38,7 +38,7 @@ export function registerPromptSettings(ctx, { form, navigation, listModels }) {
     order: 25,
     label: () => t('settingsNav'),
     locale: NS,
-    inject: () => ({ form, navigation, listModels, draftStore }),
+    inject: () => ({ form, navigation, listModels, draftStore, preview }),
   }, ProfileSettingsPage)))
   guarded('settings.section.icon', () => ctx.slots.inject('settings.section.icon', () => ctx.slots.register({
     name: 'settings.section.icon',

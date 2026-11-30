@@ -118,7 +118,7 @@ afterEach(async () => {
   }
 })
 
-async function renderPage({ value, navigation, listModels, createNodeMock, draftStore, form: providedForm } = {}) {
+async function renderPage({ value, navigation, listModels, createNodeMock, draftStore, form: providedForm, preview } = {}) {
   const form = providedForm ?? createForm(value ?? { activeProfile: 'default', profiles: [precise] })
   const drafts = draftStore ?? createProfileDraftStore()
   let renderer
@@ -128,6 +128,7 @@ async function renderPage({ value, navigation, listModels, createNodeMock, draft
       navigation: navigation ?? createSettingsNavigation(),
       listModels: listModels ?? (async () => ({ ok: true, value: { routes } })),
       draftStore: drafts,
+      preview: preview ?? (async () => ({ ok: true, value: { text: 'Preview result' } })),
       t,
     }), createNodeMock === undefined ? undefined : { createNodeMock })
     await Promise.resolve()
@@ -182,7 +183,7 @@ test('panel header merges profile selection and + button without duplicate statu
   // Header order is select → edit → delete → + (the pill buttons carry ids, the icon-only delete carries an aria-label).
   const controls = renderer.root.findByProps({ className: 'dsh-pe-panel-controls' })
   const headerButtons = controls.findAllByType('button').map(b => b.props.id ?? b.props['aria-label'] ?? textOf(b))
-  assert.deepEqual(headerButtons, ['dsh-pe-export-profiles', 'dsh-pe-import-profiles', 'dsh-pe-edit-profile', t('deleteProfile'), 'dsh-pe-add-profile'])
+  assert.deepEqual(headerButtons, ['dsh-pe-export-profiles', 'dsh-pe-import-profiles', 'dsh-pe-edit-profile', t('deleteProfile'), 'dsh-pe-add-profile', 'dsh-pe-preview-toggle'])
   const detailsButton = findEditButton(renderer.root)
   assert.equal(detailsButton.props.className, 'dsh-pe-icon-btn')
   assert.equal(detailsButton.props['aria-label'], t('details'))
@@ -320,7 +321,7 @@ test('default profile starts collapsed behind the header edit icon and toggles D
   assert.equal(renderer.root.findAll(node => node.props?.className === 'dsh-pe-readonly').length, 0)
   // The default profile can be edited (viewed) but never deleted, so Delete is absent from the header.
   const controls = renderer.root.findByProps({ className: 'dsh-pe-panel-controls' })
-  assert.deepEqual(controls.findAllByType('button').map(b => b.props.id ?? textOf(b)), ['dsh-pe-export-profiles', 'dsh-pe-import-profiles', 'dsh-pe-edit-profile', 'dsh-pe-add-profile'])
+  assert.deepEqual(controls.findAllByType('button').map(b => b.props.id ?? textOf(b)), ['dsh-pe-export-profiles', 'dsh-pe-import-profiles', 'dsh-pe-edit-profile', 'dsh-pe-add-profile', 'dsh-pe-preview-toggle'])
   const detailsButton = findEditButton(renderer.root)
   assert.equal(detailsButton.props['aria-label'], t('details'))
   assert.equal(detailsButton.props['aria-expanded'], false)
@@ -1241,4 +1242,69 @@ test('import is disabled while a new-profile draft is open', async () => {
   const { renderer } = await renderPage({ value: { activeProfile: 'custom-1', profiles: [precise] } })
   await act(async () => { findAddButton(renderer.root).props.onClick() })
   assert.equal(renderer.root.findByProps({ id: 'dsh-pe-import-profiles' }).props.disabled, true)
+})
+
+test('preview opens, runs the saved profile, and shows the enhanced text', async () => {
+  const calls = []
+  const preview = async request => {
+    calls.push(request)
+    return { ok: true, value: { text: 'Enhanced sample' } }
+  }
+  const { renderer } = await renderPage({ value: { activeProfile: 'custom-1', profiles: [precise] }, preview })
+  assert.equal(renderer.root.findAll(node => node.props?.id === 'dsh-pe-preview').length, 0)
+  assert.equal(renderer.root.findByProps({ id: 'dsh-pe-preview-toggle' }).props.disabled, false)
+
+  await act(async () => { renderer.root.findByProps({ id: 'dsh-pe-preview-toggle' }).props.onClick() })
+  assert.equal(renderer.root.findByProps({ id: 'dsh-pe-preview-toggle' }).props['aria-expanded'], true)
+  await act(async () => {
+    renderer.root.findByProps({ id: 'dsh-pe-preview-input' }).props.onChange({ target: { value: '  sample text  ' } })
+  })
+  await act(async () => {
+    renderer.root.findByProps({ id: 'dsh-pe-preview-run' }).props.onClick()
+    await new Promise(resolve => setTimeout(resolve, 10))
+  })
+  assert.deepEqual(calls, [{ prompt: 'sample text' }])
+  const output = renderer.root.findByProps({ id: 'dsh-pe-preview-output' })
+  assert.equal(output.props.value, 'Enhanced sample')
+  assert.equal(output.props.readOnly, true)
+
+  await act(async () => { renderer.root.findByProps({ id: 'dsh-pe-preview-toggle' }).props.onClick() })
+  assert.equal(renderer.root.findAll(node => node.props?.id === 'dsh-pe-preview').length, 0)
+})
+
+test('preview reports an empty sample and maps Host failures to localized text', async () => {
+  let calls = 0
+  const preview = async () => {
+    calls += 1
+    return { ok: false, error: { code: 'promptEnhancer/unavailable' } }
+  }
+  const { renderer } = await renderPage({ value: { activeProfile: 'custom-1', profiles: [precise] }, preview })
+  await act(async () => { renderer.root.findByProps({ id: 'dsh-pe-preview-toggle' }).props.onClick() })
+  await act(async () => { renderer.root.findByProps({ id: 'dsh-pe-preview-run' }).props.onClick() })
+  assert.ok(textOf(renderer.root.findByProps({ className: 'dsh-pe-preview' })).includes(t('previewEmpty')))
+  assert.equal(calls, 0)
+
+  await act(async () => {
+    renderer.root.findByProps({ id: 'dsh-pe-preview-input' }).props.onChange({ target: { value: 'sample' } })
+  })
+  await act(async () => {
+    renderer.root.findByProps({ id: 'dsh-pe-preview-run' }).props.onClick()
+    await new Promise(resolve => setTimeout(resolve, 10))
+  })
+  assert.equal(calls, 1)
+  assert.ok(textOf(renderer.root.findByProps({ className: 'dsh-pe-preview' })).includes(t('error.unavailable')))
+})
+
+test('switching profiles closes the preview panel and preview is disabled while creating', async () => {
+  const { renderer } = await renderPage({ value: { activeProfile: 'custom-1', profiles: [precise] } })
+  await act(async () => { renderer.root.findByProps({ id: 'dsh-pe-preview-toggle' }).props.onClick() })
+  assert.ok(renderer.root.findByProps({ id: 'dsh-pe-preview' }))
+  await selectProfile(renderer.root, 'default')
+  assert.equal(renderer.root.findAll(node => node.props?.id === 'dsh-pe-preview').length, 0)
+
+  const creating = await renderPage({ value: { activeProfile: 'custom-1', profiles: [precise] } })
+  await act(async () => { findAddButton(creating.renderer.root).props.onClick() })
+  const toggle = creating.renderer.root.findByProps({ id: 'dsh-pe-preview-toggle' })
+  assert.equal(toggle.props.disabled, true)
+  assert.equal(toggle.props.title, t('previewWhileEditing'))
 })

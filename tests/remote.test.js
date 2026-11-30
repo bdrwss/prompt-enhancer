@@ -3,12 +3,13 @@ import assert from 'node:assert/strict'
 import remote from '../remote.js'
 
 const descriptor = remote.descriptors[0]
-const modelDescriptor = remote.descriptors[1]
+const previewDescriptor = remote.descriptors[1]
+const modelDescriptor = remote.descriptors[2]
 const valid = { sessionId: 'session-1', prompt: 'Fix the login bug' }
 
 test('Remote exposes cancellable strict enhancement and model catalog endpoints', () => {
   assert.equal(remote.package, '@local/prompt-enhancer')
-  assert.equal(remote.descriptors.length, 2)
+  assert.equal(remote.descriptors.length, 3)
   assert.equal(descriptor.id, '@local/prompt-enhancer#promptEnhancer/enhance')
   assert.equal(descriptor.namespace, 'promptEnhancer')
   assert.equal(descriptor.method, 'enhance')
@@ -17,6 +18,9 @@ test('Remote exposes cancellable strict enhancement and model catalog endpoints'
   assert.deepEqual(descriptor.cancellation, { parameter: 'signal' })
   assert.equal(descriptor.parameters.length, 1)
   assert.equal(descriptor.parameters[0].wire, 'request')
+  assert.equal(previewDescriptor.id, '@local/prompt-enhancer#promptEnhancer/preview')
+  assert.equal(previewDescriptor.method, 'preview')
+  assert.deepEqual(previewDescriptor.cancellation, { parameter: 'signal' })
 })
 
 test('strict Remote input accepts a valid request and invokes with the caller signal', () => {
@@ -62,6 +66,30 @@ test('strict Remote input rejects blank, missing, and additional fields', () => 
     { request: valid, extra: true },
   ]) assert.throws(() => schema.parse(input))
   assert.equal(descriptor.input({ strict: true }).jsonSchema.additionalProperties, false)
+})
+
+test('preview endpoint accepts only a sample prompt and invokes with the caller signal', () => {
+  assert.equal(previewDescriptor.id, '@local/prompt-enhancer#promptEnhancer/preview')
+  const schema = previewDescriptor.input({ strict: true }).create()
+  assert.deepEqual(schema.parse({ request: { prompt: 'sample' } }), { request: { prompt: 'sample' } })
+  for (const input of [{}, { request: {} }, { request: { prompt: '' } }, { request: { prompt: 'x', sessionId: 's' } }]) {
+    assert.throws(() => schema.parse(input))
+  }
+  assert.equal(previewDescriptor.input({ strict: true }).jsonSchema.additionalProperties, false)
+  assert.deepEqual(previewDescriptor.result.create().parse({ text: 'Previewed' }), { text: 'Previewed' })
+  const controller = new AbortController()
+  let received
+  const marker = Symbol('preview')
+  const reply = previewDescriptor.invoke({
+    promptEnhancer: {
+      preview(...args) {
+        received = args
+        return marker
+      },
+    },
+  }, { request: { prompt: 'sample' } }, controller.signal)
+  assert.equal(reply, marker)
+  assert.deepEqual(received, [{ prompt: 'sample' }, controller.signal])
 })
 
 test('model catalog endpoint accepts only an empty request and returns typed routes', () => {

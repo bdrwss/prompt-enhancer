@@ -240,4 +240,45 @@ function CustomEditor({
       }, busy ? h(SpinnerIcon) : h(CheckIcon)) : null))
 }
 
-export { DefaultEditor, CustomEditor, ProfileSummaryCard }
+/**
+ * Sandbox for one enhancement with the saved profile. The result is read-only
+ * and stays here; nothing is written to the composer and nothing is sent.
+ */
+function ProfilePreviewPanel({ t, sample, state, onChange, onRun, onCancel }) {
+  const running = state.status === 'running'
+  return h('div', { id: 'dsh-pe-preview', className: 'dsh-pe-preview' },
+    h('div', { className: 'dsh-pe-preview-head' },
+      h('strong', null, t('previewTitle')),
+      h('p', { className: 'dsh-pe-hint' }, t('previewHint'))),
+    h('label', { className: 'dsh-pe-preview-label', htmlFor: 'dsh-pe-preview-input' }, t('previewPlaceholder')),
+    h('textarea', {
+      id: 'dsh-pe-preview-input',
+      className: 'dsh-pe-preview-input',
+      rows: 3,
+      value: sample,
+      placeholder: t('previewPlaceholder'),
+      onChange: event => onChange(event.target.value),
+    }),
+    h('div', { className: 'dsh-pe-preview-actions' },
+      h('button', {
+        id: 'dsh-pe-preview-run',
+        type: 'button',
+        className: 'dsh-pe-btn',
+        onClick: running ? onCancel : onRun,
+      }, running ? t('cancel') : t('previewRun')),
+      state.status === 'error' ? h(Notice, { kind: 'error' }, state.message) : null,
+      state.status === 'cancelled' ? h('span', { className: 'dsh-pe-hint' }, t('previewCancelled')) : null),
+    state.status === 'done'
+      ? h('div', { className: 'dsh-pe-preview-result' },
+        h('label', { className: 'dsh-pe-preview-label', htmlFor: 'dsh-pe-preview-output' }, t('previewResult')),
+        h('textarea', {
+          id: 'dsh-pe-preview-output',
+          className: 'dsh-pe-preview-output',
+          rows: 6,
+          readOnly: true,
+          value: state.text,
+        }))
+      : null)
+}
+
+export { DefaultEditor, CustomEditor, ProfileSummaryCard, ProfilePreviewPanel }

@@ -168,7 +168,16 @@ export const STYLES = `
   .dsh-pe-loading{display:flex;align-items:center;gap:8px;padding:12px 0;color:var(--dsw-alias-label-secondary);font-size:13px}
   .dsh-pe-loading::before{content:'';flex:none;width:14px;height:14px;border-radius:50%;border:2px solid var(--dsw-alias-border-l2);border-top-color:var(--dsw-alias-link,#2563eb);animation:dsh-pe-spin .8s linear infinite}
   @media (prefers-reduced-motion:reduce){.dsh-pe-loading::before{animation-duration:2.4s}}
-  @media(max-width:767px){.dsh-pe-fields,.dsh-pe-readonly{grid-template-columns:1fr}.dsh-pe-panel-controls{width:100%}.dsh-pe-select-wrap{flex:1;min-width:0}.dsh-pe-profile-select{width:100%;min-width:0}.dsh-pe-settings-link{gap:12px}.dsh-pe-settings-value{max-width:46%;text-align:right}}
+  .dsh-pe-preview{display:flex;flex-direction:column;gap:8px;margin-top:14px;padding:14px;border:1px solid var(--dsw-alias-border-l2);border-radius:10px;background:var(--dsw-alias-bg-layer-1)}
+.dsh-pe-preview-head{display:flex;flex-direction:column;gap:2px}
+.dsh-pe-preview-head strong{font-size:13px;font-weight:600}
+.dsh-pe-preview-label{color:var(--dsw-alias-label-secondary);font-size:12px;line-height:18px}
+.dsh-pe-preview-input,.dsh-pe-preview-output{box-sizing:border-box;width:100%;padding:8px 10px;border:1px solid var(--dsw-alias-border-l2);border-radius:8px;background:var(--dsw-alias-bg-layer-2);color:inherit;font:inherit;font-size:13px;line-height:20px;resize:vertical}
+.dsh-pe-preview-input:focus{outline:none;border-color:var(--dsw-alias-link,#2563eb);box-shadow:0 0 0 3px color-mix(in srgb,var(--dsw-alias-link,#2563eb) 18%,transparent)}
+.dsh-pe-preview-output{min-height:120px;color:var(--dsw-alias-label-secondary);cursor:default;background:var(--dsw-alias-bg-layer-1)}
+.dsh-pe-preview-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.dsh-pe-preview-result{display:flex;flex-direction:column;gap:6px}
+@media(max-width:767px){.dsh-pe-fields,.dsh-pe-readonly{grid-template-columns:1fr}.dsh-pe-panel-controls{width:100%}.dsh-pe-select-wrap{flex:1;min-width:0}.dsh-pe-profile-select{width:100%;min-width:0}.dsh-pe-settings-link{gap:12px}.dsh-pe-settings-value{max-width:46%;text-align:right}}
 `
 
 /** Renders the shared stylesheet; each surface mounts one instance. */

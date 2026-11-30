@@ -11,6 +11,9 @@ import { buildRepairPayload } from './src/host/repair.js'
 import { enhancementPayload, markRemote } from './src/host/payload.js'
 import { createHostManifest } from './src/host/manifest.js'
 
+/** Synthetic Session identity for settings-page previews (never persisted). */
+const PREVIEW_SESSION_ID = 'settings-preview'
+
 // Compatibility surface used by the Host test-suite and external consumers.
 export { collectEnhancedText, normalizeEnhancedText }
 export { markRemote, enhancementPayload }
@@ -40,6 +43,7 @@ export default class PromptEnhancerService extends TypertRemoteService {
     this.pending = new Set()
     markRemote(this, 'enhance')
     markRemote(this, 'listModels')
+    markRemote(this, 'preview')
   }
 
   [Service.init]() {
@@ -51,7 +55,15 @@ export default class PromptEnhancerService extends TypertRemoteService {
   }
 
   enhance(request, signal) {
-    const work = this.runEnhancement(request, signal)
+    return this.track(this.runEnhancement(request, signal))
+  }
+
+  preview(request, signal) {
+    return this.track(this.runPreview(request, signal))
+  }
+
+  /** Keep an in-flight request reachable so unloading can abort and drain it. */
+  track(work) {
     const settled = work.then(() => undefined, () => undefined)
     this.pending.add(settled)
     void settled.then(() => { this.pending.delete(settled) })
@@ -102,12 +114,47 @@ export default class PromptEnhancerService extends TypertRemoteService {
     if (Buffer.byteLength(JSON.stringify(payload), 'utf8') > this.config.maxInputBytes) {
       throw failure('input-too-large', 'The draft exceeds the enhancement input limit')
     }
+    const profile = this.resolveProfile(request.sessionId, id => this.routeFor(id))
+    return await this.rewrite(payload, profile, request.sessionId, callerSignal)
+  }
+
+  /**
+   * Preview the saved active profile against a sample prompt.
+   *
+   * The settings page has no Session, so the default profile cannot follow a
+   * Session route; it previews through the Agent's configured default route
+   * instead. Custom profiles always use their own persisted route.
+   */
+  async runPreview(request, callerSignal) {
+    if (typeof request.prompt !== 'string' || request.prompt.trim() === '') {
+      throw failure('empty-input', 'Enter a sample prompt before previewing')
+    }
+    const payload = { prompt: request.prompt.trim() }
+    if (Buffer.byteLength(JSON.stringify(payload), 'utf8') > this.config.maxInputBytes) {
+      throw failure('input-too-large', 'The sample exceeds the enhancement input limit')
+    }
+    const profile = this.resolveProfile(PREVIEW_SESSION_ID, () => this.defaultRoute())
+    return await this.rewrite(payload, profile, PREVIEW_SESSION_ID, callerSignal)
+  }
+
+  resolveProfile(sessionId, routeForSession) {
     // One immutable profile snapshot owns every control and prompt in this call.
     const selection = readProfileConfig(this.config)
     if (selection.issues.length > 0) this.ctx.logger?.warn?.('prompt-enhancer: %s', selection.issues.join('; '))
     const snapshot = { ...this.config, activeProfile: selection.activeProfile, profiles: selection.profiles }
-    const profile = resolveEnhancementProfile(snapshot, request.sessionId, id => this.routeFor(id))
+    const profile = resolveEnhancementProfile(snapshot, sessionId, routeForSession)
     if (profile.kind === 'invalid') throw failure('unavailable', 'The selected enhancement profile no longer exists')
+    return profile
+  }
+
+  /** Route used when no Session is available (default-profile preview). */
+  defaultRoute() {
+    const selection = this.ctx.agentDefaultModel.currentSelection()
+    if (selection?.provider && selection?.model) return selection
+    throw failure('unavailable', 'No model is selected for this Session')
+  }
+
+  async rewrite(payload, profile, sessionId, callerSignal) {
     const route = profile.route
     let timedOut = false
     const timeout = new AbortController()
@@ -144,7 +191,7 @@ export default class PromptEnhancerService extends TypertRemoteService {
           role: 'user',
           content: [{ type: 'text', text: `${instruction}\n\n${userText}` }],
         }],
-        sessionId: request.sessionId,
+        sessionId,
         purpose: 'prompt-enhancer',
         signal,
       }), { maxOutputBytes: this.config.maxOutputBytes, signal, originalPrompt: payload.prompt })

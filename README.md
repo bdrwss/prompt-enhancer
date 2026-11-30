@@ -5,7 +5,7 @@ DSH 插件包 `@local/prompt-enhancer`（界面显示名 **PromptCraft**）。
 [![CI](https://github.com/bdrwss/prompt-enhancer/actions/workflows/ci.yml/badge.svg)](https://github.com/bdrwss/prompt-enhancer/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/bdrwss/prompt-enhancer?label=release)](https://github.com/bdrwss/prompt-enhancer/releases/latest)
 
-在输入框右侧提供“增强提示词”星光按钮。保留斜杠命令与结构化引用芯片的前提下润色草稿，支持多个自定义模型/提示词档位（可导入/导出 JSON）、右键直达配置、内联撤销；绝不自动发送。重构自 v1.2.0，保留全部行为与测试契约，修复配色 bug 并全面美化 UI。
+在输入框右侧提供“增强提示词”星光按钮。保留斜杠命令与结构化引用芯片的前提下润色草稿，支持多个自定义模型/提示词档位（可导入/导出 JSON、设置页试跑）、右键直达配置、内联撤销；绝不自动发送。重构自 v1.2.0，保留全部行为与测试契约，修复配色 bug 并全面美化 UI。
 
 ## 目录结构
 
@@ -25,10 +25,10 @@ src/
     icons.js             SVG 图标集
     styles.js            全局唯一样式表
     composer/            星光按钮、提示气泡、Toast
-    settings/            设置行/页面/编辑器/模型目录/草稿存储/注册
+    settings/            设置行/页面/编辑器/模型目录/草稿存储/导入导出/试跑/注册
   vendor/                typert-remote-info（vendor 自协议包）
 client.js                esbuild 构建产物（提交入库，供 Git 安装直接使用）
-tests/                   12 个测试文件 / 138 用例（host/remote/workflow/profiles/compat/settings-ui/composer-ui/cross-matrix/scenario-matrix/release-changelog/transfer/artifact）
+tests/                   12 个测试文件 / 145 用例（host/remote/workflow/profiles/compat/settings-ui/composer-ui/cross-matrix/scenario-matrix/release-changelog/transfer/artifact）
 e2e/                     浏览器冒烟测试（可选，见 e2e/README.md）
 docs/                    详情文档（zh/en）
 icon.svg                 插件图标
