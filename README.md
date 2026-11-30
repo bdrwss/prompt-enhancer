@@ -30,7 +30,7 @@ src/
 client.js                esbuild 构建产物（提交入库，供 Git 安装直接使用）
 tests/                   19 个测试文件 / 175 用例（host/remote/workflow/profiles/compat/settings-ui/composer-ui/cross-matrix/scenario-matrix/release-changelog/transfer/repair/helpers/models/toast/tooltip/icons/remote-info/artifact）
 e2e/                     浏览器冒烟测试（可选，见 e2e/README.md）
-docs/                    详情文档（zh/en）
+docs/                    插件详情（DETAIL.md 英文 / DETAIL.zh.md 中文，各一张 preview.svg）与用户指南（GUIDE.md / GUIDE.en.md）
 icon.svg                 插件图标
 ```
 
@@ -120,4 +120,4 @@ pnpm release patch     # 或 minor / major / 2.1.0
 - 通过 `cordis.patch.yml` 可覆盖 `maxInputBytes` / `maxOutputTokens` / `maxOutputBytes` / `timeoutMs` 等参数。
 - 若设置面板由其他插件接管（例如 DS Bot 的设置界面），DSH 不向第三方暴露“打开指定设置分区”的能力，右键“配置提示词”无法自动定位，此时请手动打开设置并选择“PromptCraft”；侧栏设置入口始终可用。
 
-详见 [docs/DETAIL.md](docs/DETAIL.md)（中文）与 [docs/DETAIL.en.md](docs/DETAIL.en.md)（英文）。
+详见 [docs/GUIDE.md](docs/GUIDE.md)（中文）与 [docs/GUIDE.en.md](docs/GUIDE.en.md)（英文）。

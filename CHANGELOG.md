@@ -15,6 +15,7 @@
 - 新增档位导入/导出：设置页头部提供「导出档位」（全部自定义档位写成 JSON，不含凭据/运行时 id）与「导入档位」（校验 ≤256 KB、≤100 个、格式版本与字段范围；重名加序号、id 重新生成，只新增不改动已有档位与当前档位）；新增 `tests/transfer.test.js` 与设置页交互用例。
 - 新增设置页「试跑」：用当前已保存档位对示例文本执行一次增强并只在本面板展示结果（不写回输入框、不发送消息），支持取消、切换档位自动关闭；Host 新增 `promptEnhancer/preview` Remote，默认档无会话上下文时回退到 Agent 配置的默认路由。
 - 补齐薄弱测试：新增 `tooltip` / `icons` / `remote-info` / `repair` / `helpers` / `toast` / `models` 七个测试文件并扩展 composer、settings、host 的边界用例，覆盖率提升至 **line 98.36% / branch 90.83%**；`pnpm coverage` 门槛同步上调为 **line ≥ 96%、branch ≥ 90%**。
+- 新增插件详情预览图 `docs/preview.svg`（无文字、明暗主题均可读）：按 DSH 详情规范把详情文档改为单图（`docs/DETAIL.md` 英文 / `docs/DETAIL.zh.md` 中文），完整用户指南迁至 `docs/GUIDE.md` / `docs/GUIDE.en.md`，插件描述补充用法与已知限制，并新增资源/图片约束测试。
 
 ### 变更
 

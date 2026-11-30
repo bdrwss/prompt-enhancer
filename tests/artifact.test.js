@@ -57,7 +57,7 @@ test('manifest resources exist and the icon is a flat, transparent SVG', async (
   assert.equal(manifest.dsh.client.platform, 'web')
   assert.ok(manifest.dsh.client.inject.includes('@deepseek-ai/dsh-client-ui-settings'))
   assert.ok(manifest.dsh.client.inject.includes('@deepseek-ai/dsh-client-ui-context-menu'))
-  for (const path of ['index.js', 'client.js', 'remote.js', 'src/profiles.js', 'src/settings-navigation.js', 'src/settings-page.js', 'cordis.patch.yml', 'locale/zh.json', 'locale/en.json', 'docs/DETAIL.md', 'docs/DETAIL.en.md']) {
+  for (const path of ['index.js', 'client.js', 'remote.js', 'src/profiles.js', 'src/settings-navigation.js', 'src/settings-page.js', 'cordis.patch.yml', 'locale/zh.json', 'locale/en.json', 'docs/DETAIL.md', 'docs/DETAIL.zh.md', 'docs/preview.svg', 'docs/GUIDE.md', 'docs/GUIDE.en.md']) {
     assert.ok((await read(path)).length > 0, `missing or empty resource: ${path}`)
   }
 
@@ -85,5 +85,29 @@ test('manifest resources exist and the icon is a flat, transparent SVG', async (
     assert.equal(dictionary.meta.title, 'PromptCraft')
     assert.equal(typeof dictionary.meta.description, 'string')
     assert.equal(typeof dictionary.meta.detail, 'string')
+  }
+})
+
+test('detail documents are one feature image and the preview is a self-contained flat SVG', async () => {
+  // DSH renders exactly one optional feature image per detail document and keeps
+  // usage/limitations in meta.description, so the files stay one image line.
+  for (const file of ['docs/DETAIL.md', 'docs/DETAIL.zh.md']) {
+    const text = (await read(file)).trim()
+    const match = /^!\[([^\]]+)\]\(preview\.svg\)$/u.exec(text)
+    assert.ok(match, `${file} must be exactly one image line pointing at preview.svg`)
+    assert.match(match[1], /PromptCraft/, `${file} needs meaningful alt text`)
+  }
+  // Every locale's declared document exists and sits inside the package.
+  for (const locale of ['zh.json', 'en.json']) {
+    const { meta } = JSON.parse(await read(`locale/${locale}`))
+    assert.match(meta.detail, /^docs\/[\w.-]+\.md$/u)
+    assert.ok((await read(meta.detail)).length > 0, `missing detail document: ${meta.detail}`)
+  }
+
+  const preview = await read('docs/preview.svg')
+  assert.match(preview, /<svg[^>]+width="640"[^>]+height="300"/)
+  assert.match(preview, /viewBox="0 0 640 300"/)
+  for (const forbidden of ['<script', '<style', '<text', '<image', '<foreignObject', '<animate', 'xlink:href', 'url(', 'onload=']) {
+    assert.equal(preview.includes(forbidden), false, `preview must not use ${forbidden}`)
   }
 })

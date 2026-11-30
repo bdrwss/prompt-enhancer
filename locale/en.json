@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "PromptCraft",
-    "description": "Prompt polishing for DeepSeek Harness: enhances prompts while preserving interactive chips, with custom model and prompt profiles, right-click configuration deep links, and undo. Nothing auto-sends.",
-    "detail": "docs/DETAIL.en.md"
+    "description": "PromptCraft polishes prompts without dropping slash commands or structured reference chips: click the sparkle button at the right of the composer to enhance a draft (it never auto-sends) and undo inline. Manage custom model/prompt profiles — import/export JSON or try one against sample text — under Settings → General → PromptCraft settings; the default profile is read-only and follows the current session model. When another plugin hosts the settings panel, the right-click Configure prompt deep link cannot locate the page automatically; open Settings and choose PromptCraft instead. Full guide: docs/GUIDE.en.md.",
+    "detail": "docs/DETAIL.md"
   }
 }
