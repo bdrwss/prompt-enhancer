@@ -1217,7 +1217,7 @@ test('importing an exported file appends profiles, keeps the active one, and rep
   assert.equal(operation.value[1].name, 'Imported')
   assert.equal(operation.value[1].id, 'custom-2')
   assert.equal(findProfileSelect(renderer.root).props.value, 'custom-1')
-  assert.ok(textOf(renderer.root).includes(`1 ${t('importedProfiles')}`))
+  assert.ok(textOf(renderer.root).includes(t('importedProfiles').replace('{count}', '1')))
 })
 
 test('an invalid import file reports the error and writes nothing', async () => {

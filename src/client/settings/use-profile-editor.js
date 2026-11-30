@@ -289,7 +289,7 @@ export function useProfileEditor({ form, navigation, draftStore, listModels, t }
     const { profiles: merged, added } = mergeImportedProfiles(profiles, parsed.profiles)
     const accepted = await write(
       [{ op: 'set', path: ['profiles'], value: merged }],
-      `${String(added.length)} ${t('importedProfiles')}`,
+      t('importedProfiles').replace('{count}', String(added.length)),
       t('importFailed'),
     )
     if (accepted) {

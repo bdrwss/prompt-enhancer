@@ -23,3 +23,10 @@ test('localized error keys match the composer error prefixes used at runtime', (
     }
   }
 })
+
+test('template placeholders stay identical across locales', () => {
+  const placeholders = value => (value.match(/\{[a-z]+\}/gu) ?? []).sort()
+  for (const [name, dictionary] of Object.entries(dictionaries)) {
+    assert.deepEqual(placeholders(dictionary.importedProfiles), ['{count}'], `${name} import count placeholder`)
+  }
+})
