@@ -92,12 +92,9 @@ jobs:
           # first-use workspace cannot be created and the composer stays inert.
           # Point the workspace controller at a runner-local absolute directory.
           mkdir -p "$RUNNER_TEMP/dsh-documents"
-          cat >> "$DSH_HOME/profiles/web/cordis.patch.yml" <<EOF
-
-- id: workspace-controller
-  config:
-    documentsDirectory: $RUNNER_TEMP/dsh-documents
-EOF
+          printf '%s\n' '' '- id: workspace-controller' '  config:' \
+            "    documentsDirectory: $RUNNER_TEMP/dsh-documents" \
+            >> "$DSH_HOME/profiles/web/cordis.patch.yml"
 
           dsh plugin --profile web add "$GITHUB_WORKSPACE" > "$RUNNER_TEMP/plugin.log" 2>&1 \
             || fail "dsh plugin add failed: $(tail -c 2500 "$RUNNER_TEMP/plugin.log")"
