@@ -106,8 +106,10 @@ jobs:
           fi
           echo "::notice title=web::authenticated URL ready"
 
-          node e2e/smoke.mjs "$url" \
-            || fail "smoke test failed: $(tail -c 2500 "$RUNNER_TEMP/dsh-web.log")"
+          node e2e/smoke.mjs "$url" 2>&1 | tee "$RUNNER_TEMP/smoke.log"
+          smoke_status="${PIPESTATUS[0]}"
+          [ "$smoke_status" -eq 0 ] \
+            || fail "smoke test failed: $(tail -c 3500 "$RUNNER_TEMP/smoke.log")"
 
       - name: Upload failure screenshots
         if: always()

@@ -91,7 +91,7 @@ async function settleUi(cdp) {
       dismissed = true
       quietSince = Date.now()
     } else if (action === 'ready') {
-      if (Date.now() - quietSince > 1_500) break
+      if (Date.now() - quietSince > 2_500) break
     } else {
       quietSince = Date.now()
     }
@@ -237,6 +237,19 @@ async function main() {
   } catch (error) {
     console.error(`\nFAIL — ${error.message}`)
     if (cdp !== undefined) {
+      try {
+        const diagnostics = await evaluate(cdp, () => ({
+          url: location.href,
+          dialogs: [...document.querySelectorAll('[role="dialog"]')].map(dialog => ({
+            aria: dialog.getAttribute('aria-label'),
+            buttons: [...dialog.querySelectorAll('button')].map(button => button.textContent.trim()).filter(Boolean),
+          })),
+          composer: document.querySelector('[data-composer-input]') !== null,
+          enhancementButton: document.querySelector('button.dsh-pe-button') !== null,
+          bodyStart: document.body.innerText.replace(/\s+/g, ' ').slice(0, 300),
+        }))
+        console.error(`diagnostics: ${JSON.stringify(diagnostics)}`)
+      } catch {}
       try {
         await mkdir(ARTIFACTS, { recursive: true })
         const failurePath = join(ARTIFACTS, `failure-${Date.now()}.png`)
