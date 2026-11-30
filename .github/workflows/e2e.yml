@@ -46,6 +46,13 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: 22
+          cache: pnpm
+
+      # The plugin is linked into the profile, so its own runtime dependencies
+      # (@deepseek-ai/cordis, dsh-llm, ...) must exist in the checkout; a linked
+      # package does not get its dependencies installed by `dsh plugin add`.
+      - name: Install plugin dependencies
+        run: pnpm install --frozen-lockfile
 
       # --ignore-scripts keeps the install deterministic across npm versions:
       # the native helpers only back terminal/tool features the smoke test never
