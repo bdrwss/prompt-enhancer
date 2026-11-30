@@ -12,6 +12,7 @@
 - 浏览器冒烟测试适配全新 profile 与 Linux headless：关闭首次运行的账号登录/预览提示弹窗、通过 `documentsDirectory` 补丁创建默认工作区、模拟页面焦点，并在失败时输出 DOM 诊断；`e2e/profile-patch.yml` 记录首次运行所需的 profile 覆盖。
 - 新增 `pnpm lint`（oxlint，`--deny-warnings` 门槛）与 `.oxlintrc.json`，并清理存量未使用变量/导入/参数、可选 catch 绑定等告警。
 - 新增 `pnpm coverage`：Node 内置覆盖率并强制 line ≥ 90%，CI 中把 line/branch/functions 摘要写入 Actions step summary。
+- 新增档位导入/导出：设置页头部提供「导出档位」（全部自定义档位写成 JSON，不含凭据/运行时 id）与「导入档位」（校验 ≤256 KB、≤100 个、格式版本与字段范围；重名加序号、id 重新生成，只新增不改动已有档位与当前档位）；新增 `tests/transfer.test.js` 与设置页交互用例。
 
 ### 变更
 

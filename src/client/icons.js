@@ -114,6 +114,30 @@ export function TrashIcon() {
     }))
 }
 
+export function DownloadIcon() {
+  return h('svg', { viewBox: '0 0 16 16', width: 14, height: 14, fill: 'none', 'aria-hidden': true },
+    h('path', {
+      d: 'M8 2.8v6.4M5.6 7l2.4 2.4L10.4 7', stroke: 'currentColor', strokeWidth: 1.5,
+      strokeLinecap: 'round', strokeLinejoin: 'round',
+    }),
+    h('path', {
+      d: 'M3.4 12.6h9.2', stroke: 'currentColor', strokeWidth: 1.5,
+      strokeLinecap: 'round',
+    }))
+}
+
+export function UploadIcon() {
+  return h('svg', { viewBox: '0 0 16 16', width: 14, height: 14, fill: 'none', 'aria-hidden': true },
+    h('path', {
+      d: 'M8 9.2V2.8M5.6 5.2 8 2.8l2.4 2.4', stroke: 'currentColor', strokeWidth: 1.5,
+      strokeLinecap: 'round', strokeLinejoin: 'round',
+    }),
+    h('path', {
+      d: 'M3.4 12.6h9.2', stroke: 'currentColor', strokeWidth: 1.5,
+      strokeLinecap: 'round',
+    }))
+}
+
 export function CheckIcon() {
   return h('svg', { viewBox: '0 0 16 16', width: 14, height: 14, fill: 'none', 'aria-hidden': true },
     h('path', {

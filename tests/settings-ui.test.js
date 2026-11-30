@@ -7,6 +7,7 @@ import {
   registerPromptSettings, settingsZh,
 } from '../src/settings-page.js'
 import { SYSTEM_PROMPT } from '../src/profiles.js'
+import { serializeProfiles } from '../src/client/settings/transfer.js'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const { act } = TestRenderer
@@ -181,7 +182,7 @@ test('panel header merges profile selection and + button without duplicate statu
   // Header order is select → edit → delete → + (the pill buttons carry ids, the icon-only delete carries an aria-label).
   const controls = renderer.root.findByProps({ className: 'dsh-pe-panel-controls' })
   const headerButtons = controls.findAllByType('button').map(b => b.props.id ?? b.props['aria-label'] ?? textOf(b))
-  assert.deepEqual(headerButtons, ['dsh-pe-edit-profile', t('deleteProfile'), 'dsh-pe-add-profile'])
+  assert.deepEqual(headerButtons, ['dsh-pe-export-profiles', 'dsh-pe-import-profiles', 'dsh-pe-edit-profile', t('deleteProfile'), 'dsh-pe-add-profile'])
   const detailsButton = findEditButton(renderer.root)
   assert.equal(detailsButton.props.className, 'dsh-pe-icon-btn')
   assert.equal(detailsButton.props['aria-label'], t('details'))
@@ -319,7 +320,7 @@ test('default profile starts collapsed behind the header edit icon and toggles D
   assert.equal(renderer.root.findAll(node => node.props?.className === 'dsh-pe-readonly').length, 0)
   // The default profile can be edited (viewed) but never deleted, so Delete is absent from the header.
   const controls = renderer.root.findByProps({ className: 'dsh-pe-panel-controls' })
-  assert.deepEqual(controls.findAllByType('button').map(b => b.props.id ?? textOf(b)), ['dsh-pe-edit-profile', 'dsh-pe-add-profile'])
+  assert.deepEqual(controls.findAllByType('button').map(b => b.props.id ?? textOf(b)), ['dsh-pe-export-profiles', 'dsh-pe-import-profiles', 'dsh-pe-edit-profile', 'dsh-pe-add-profile'])
   const detailsButton = findEditButton(renderer.root)
   assert.equal(detailsButton.props['aria-label'], t('details'))
   assert.equal(detailsButton.props['aria-expanded'], false)
@@ -1165,4 +1166,79 @@ test('the General settings row displays the active profile and opens its page', 
   assert.match(textOf(renderer.root), /Precise/)
   await act(async () => { renderer.root.findByType('button').props.onClick() })
   assert.equal(opened, 1)
+})
+
+async function importProfileFile(renderer, text) {
+  const input = renderer.root.findByProps({ id: 'dsh-pe-import-file' })
+  const file = { size: text.length, text: async () => text }
+  await act(async () => {
+    input.props.onChange({ target: { files: [file], value: 'ignored' } })
+    await new Promise(resolve => setTimeout(resolve, 10))
+  })
+}
+
+test('import and export controls follow writability and profile availability', async () => {
+  const { renderer } = await renderPage({ value: { activeProfile: 'default', profiles: [] } })
+  const exportButton = renderer.root.findByProps({ id: 'dsh-pe-export-profiles' })
+  const importButton = renderer.root.findByProps({ id: 'dsh-pe-import-profiles' })
+  assert.equal(exportButton.props.disabled, true)
+  assert.equal(exportButton.props.title, t('exportEmpty'))
+  assert.equal(importButton.props.disabled, false)
+  assert.equal(importButton.props['aria-label'], t('importProfiles'))
+  const input = renderer.root.findByProps({ id: 'dsh-pe-import-file' })
+  assert.equal(input.props.type, 'file')
+  assert.equal(input.props.accept, 'application/json,.json')
+
+  const readOnlyForm = createForm({ activeProfile: 'custom-1', profiles: [precise] }, { writable: false })
+  const readOnly = await renderPage({ form: readOnlyForm })
+  assert.equal(readOnly.renderer.root.findByProps({ id: 'dsh-pe-import-profiles' }).props.disabled, true)
+  assert.equal(readOnly.renderer.root.findByProps({ id: 'dsh-pe-import-profiles' }).props.title, t('readOnly'))
+  assert.equal(readOnly.renderer.root.findByProps({ id: 'dsh-pe-export-profiles' }).props.disabled, false)
+})
+
+test('exporting hands the exchange document to the browser without mutating settings', async () => {
+  const { renderer, form } = await renderPage({ value: { activeProfile: 'custom-1', profiles: [precise] } })
+  await act(async () => { renderer.root.findByProps({ id: 'dsh-pe-export-profiles' }).props.onClick() })
+  assert.equal(form.mutations.length, 0)
+})
+
+test('importing an exported file appends profiles, keeps the active one, and reports the count', async () => {
+  const payload = serializeProfiles([{
+    name: 'Imported', provider: 'provider-b', model: 'model-b', temperature: 0.4, reasoningEffort: '', prompt: 'Imported prompt',
+  }])
+  const { renderer, form } = await renderPage({ value: { activeProfile: 'custom-1', profiles: [precise] } })
+  await importProfileFile(renderer, payload)
+  assert.equal(form.mutations.length, 1)
+  const [operation] = form.mutations[0]
+  assert.equal(operation.op, 'set')
+  assert.deepEqual(operation.path, ['profiles'])
+  assert.equal(operation.value.length, 2)
+  assert.equal(operation.value[1].name, 'Imported')
+  assert.equal(operation.value[1].id, 'custom-2')
+  assert.equal(findProfileSelect(renderer.root).props.value, 'custom-1')
+  assert.ok(textOf(renderer.root).includes(`1 ${t('importedProfiles')}`))
+})
+
+test('an invalid import file reports the error and writes nothing', async () => {
+  const { renderer, form } = await renderPage({ value: { activeProfile: 'custom-1', profiles: [precise] } })
+  await importProfileFile(renderer, '{not json')
+  assert.equal(form.mutations.length, 0)
+  assert.ok(textOf(renderer.root.findByProps({ className: 'dsh-pe-notices' })).includes(t('importInvalid')))
+})
+
+test('imported profiles with an existing name get a numbered name', async () => {
+  const payload = serializeProfiles([{
+    name: 'Precise', provider: 'provider-a', model: 'model-a', temperature: 0.7, reasoningEffort: '', prompt: 'different prompt',
+  }])
+  const { renderer, form } = await renderPage({ value: { activeProfile: 'custom-1', profiles: [precise] } })
+  await importProfileFile(renderer, payload)
+  const profiles = form.getSnapshot().value.profiles
+  assert.deepEqual(profiles.map(entry => entry.name), ['Precise', 'Precise 2'])
+  assert.notEqual(profiles[1].id, profiles[0].id)
+})
+
+test('import is disabled while a new-profile draft is open', async () => {
+  const { renderer } = await renderPage({ value: { activeProfile: 'custom-1', profiles: [precise] } })
+  await act(async () => { findAddButton(renderer.root).props.onClick() })
+  assert.equal(renderer.root.findByProps({ id: 'dsh-pe-import-profiles' }).props.disabled, true)
 })

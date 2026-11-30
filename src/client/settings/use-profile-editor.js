@@ -6,6 +6,9 @@ import {
   isExactProfileMatch, nextProfileId, nextProfileName,
   sameDraft, validateDraft,
 } from './helpers.js'
+import {
+  exportFilename, importErrorMessage, mergeImportedProfiles, parseProfilesFile, serializeProfiles,
+} from './transfer.js'
 
 const EMPTY_PROFILES = []
 export const PENDING_PROFILE_VALUE = '__dsh_pe_new_profile__'
@@ -258,6 +261,50 @@ export function useProfileEditor({ form, navigation, draftStore, listModels, t }
     setNotice(undefined)
   }
 
+  /** Payload for the export button, or undefined when there is nothing to export. */
+  const exportProfiles = () => {
+    if (profiles.length === 0) return undefined
+    return { filename: exportFilename(), text: serializeProfiles(profiles) }
+  }
+
+  /** Validate one exchange file and append its profiles in a single write. */
+  const importProfiles = async text => {
+    if (busy) return false
+    if (!writable) {
+      setNotice(undefined)
+      setError(t('readOnly'))
+      return false
+    }
+    if (isCreating) {
+      setNotice(undefined)
+      setError(t('importWhileEditing'))
+      return false
+    }
+    const parsed = parseProfilesFile(text)
+    if (!parsed.ok) {
+      setNotice(undefined)
+      setError(importErrorMessage(parsed.reason, t))
+      return false
+    }
+    const { profiles: merged, added } = mergeImportedProfiles(profiles, parsed.profiles)
+    const accepted = await write(
+      [{ op: 'set', path: ['profiles'], value: merged }],
+      `${String(added.length)} ${t('importedProfiles')}`,
+      t('importFailed'),
+    )
+    if (accepted) {
+      setConfirmDelete(undefined)
+      setPromptOpen(false)
+    }
+    return accepted
+  }
+
+  /** Surface a page-level failure, such as a file that could not be read. */
+  const reportError = message => {
+    setNotice(undefined)
+    setError(message)
+  }
+
   const discard = () => {
     if (isCreating || draft === undefined || activeProfile === undefined) return
     const id = draft.id
@@ -373,6 +420,9 @@ export function useProfileEditor({ form, navigation, draftStore, listModels, t }
       requestDelete,
       toggleDetails,
       togglePrompt,
+      exportProfiles,
+      importProfiles,
+      reportError,
     },
   }
 }

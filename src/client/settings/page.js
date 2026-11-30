@@ -1,9 +1,10 @@
 import React from 'react'
 import { DEFAULT_PROFILE_ID } from '../../profiles.js'
-import { ChevronDownIcon, EditIcon, PlusIcon, PromptLogoIcon, TrashIcon } from '../icons.js'
+import { ChevronDownIcon, DownloadIcon, EditIcon, PlusIcon, PromptLogoIcon, TrashIcon, UploadIcon } from '../icons.js'
 import { Styles } from '../styles.js'
 import { CustomEditor, DefaultEditor, Notice, ProfileSummaryCard } from './components.js'
 import { profileName } from './helpers.js'
+import { downloadTextFile } from './transfer.js'
 import { PENDING_PROFILE_VALUE, useProfileEditor } from './use-profile-editor.js'
 
 const h = React.createElement
@@ -21,6 +22,26 @@ export function ProfileSettingsPage({ form, navigation, listModels, draftStore, 
     readOnlyNotice, hasNotices, pendingLabel,
     actions,
   } = useProfileEditor({ form, navigation, draftStore, listModels, t })
+
+  const importInput = React.useRef(null)
+  const onExport = () => {
+    const payload = actions.exportProfiles()
+    if (payload !== undefined) downloadTextFile(payload.filename, payload.text)
+  }
+  const onImportFile = event => {
+    const input = event.target
+    const file = input.files?.[0]
+    if (file === undefined) return
+    void (async () => {
+      try {
+        await actions.importProfiles(await file.text())
+      } catch {
+        actions.reportError(t('importFailed'))
+      } finally {
+        input.value = ''
+      }
+    })()
+  }
 
   const body = value === undefined
     ? h('div', { className: 'dsh-pe-loading' },
@@ -51,6 +72,33 @@ export function ProfileSettingsPage({ form, navigation, listModels, draftStore, 
               profiles.map(profile => h('option', { key: profile.id, value: profile.id }, profileName(profile))),
               isCreating ? h('option', { value: PENDING_PROFILE_VALUE }, pendingLabel) : null),
               h('span', { className: 'dsh-pe-select-chevron', 'aria-hidden': true }, h(ChevronDownIcon))),
+            h('button', {
+              id: 'dsh-pe-export-profiles',
+              type: 'button',
+              className: 'dsh-pe-icon-btn',
+              disabled: busy || profiles.length === 0,
+              'aria-label': t('exportProfiles'),
+              title: profiles.length === 0 ? t('exportEmpty') : t('exportProfiles'),
+              onClick: onExport,
+            }, h(DownloadIcon)),
+            h('button', {
+              id: 'dsh-pe-import-profiles',
+              type: 'button',
+              className: 'dsh-pe-icon-btn',
+              disabled: busy || !writable || isCreating,
+              'aria-label': t('importProfiles'),
+              title: isCreating ? t('importWhileEditing') : (writable ? t('importProfiles') : t('readOnly')),
+              onClick: () => { importInput.current?.click?.() },
+            }, h(UploadIcon)),
+            h('input', {
+              id: 'dsh-pe-import-file',
+              type: 'file',
+              accept: 'application/json,.json',
+              style: { display: 'none' },
+              onChange: onImportFile,
+              tabIndex: -1,
+              'aria-hidden': true,
+            }),
             showDetailsToggle ? h('button', {
               type: 'button',
               id: 'dsh-pe-edit-profile',
