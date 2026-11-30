@@ -1308,3 +1308,121 @@ test('switching profiles closes the preview panel and preview is disabled while 
   assert.equal(toggle.props.disabled, true)
   assert.equal(toggle.props.title, t('previewWhileEditing'))
 })
+
+test('preview can be cancelled, aborted by closing, and reports request failures', async () => {
+  let signal
+  const pendingPreview = (_request, received) => {
+    signal = received
+    return new Promise(() => {})
+  }
+  const { renderer } = await renderPage({ value: { activeProfile: 'custom-1', profiles: [precise] }, preview: pendingPreview })
+  await act(async () => { renderer.root.findByProps({ id: 'dsh-pe-preview-toggle' }).props.onClick() })
+  await act(async () => { renderer.root.findByProps({ id: 'dsh-pe-preview-input' }).props.onChange({ target: { value: 'sample' } }) })
+  await act(async () => { renderer.root.findByProps({ id: 'dsh-pe-preview-run' }).props.onClick() })
+  assert.equal(textOf(renderer.root.findByProps({ id: 'dsh-pe-preview-run' })), t('cancel'))
+  await act(async () => { renderer.root.findByProps({ id: 'dsh-pe-preview-run' }).props.onClick() })
+  assert.ok(textOf(renderer.root.findByProps({ className: 'dsh-pe-preview' })).includes(t('previewCancelled')))
+  assert.equal(signal.aborted, true)
+
+  // Restart and close the panel: the in-flight request aborts and the panel unmounts.
+  await act(async () => { renderer.root.findByProps({ id: 'dsh-pe-preview-run' }).props.onClick() })
+  const second = signal
+  await act(async () => { renderer.root.findByProps({ id: 'dsh-pe-preview-toggle' }).props.onClick() })
+  assert.equal(second.aborted, true)
+  assert.equal(renderer.root.findAll(node => node.props?.id === 'dsh-pe-preview').length, 0)
+  await act(async () => { renderer.unmount() })
+
+  const failing = await renderPage({
+    value: { activeProfile: 'custom-1', profiles: [precise] },
+    preview: async () => { throw new Error('down') },
+  })
+  await act(async () => { failing.renderer.root.findByProps({ id: 'dsh-pe-preview-toggle' }).props.onClick() })
+  await act(async () => { failing.renderer.root.findByProps({ id: 'dsh-pe-preview-input' }).props.onChange({ target: { value: 'sample' } }) })
+  await act(async () => {
+    failing.renderer.root.findByProps({ id: 'dsh-pe-preview-run' }).props.onClick()
+    await new Promise(resolve => setTimeout(resolve, 10))
+  })
+  assert.ok(textOf(failing.renderer.root.findByProps({ className: 'dsh-pe-preview' })).includes(t('error.failed')))
+  await act(async () => { failing.renderer.unmount() })
+})
+
+test('import reports read-only documents, in-progress drafts, and unreadable files', async () => {
+  const payload = serializeProfiles([{ name: 'Imported', provider: 'provider-a', model: 'model-a', temperature: 0.5, reasoningEffort: '', prompt: 'p' }])
+  const readOnly = await renderPage({ form: createForm({ activeProfile: 'custom-1', profiles: [precise] }, { writable: false }) })
+  await importProfileFile(readOnly.renderer, payload)
+  assert.ok(textOf(readOnly.renderer.root.findByProps({ className: 'dsh-pe-notices' })).includes(t('readOnly')))
+  await act(async () => { readOnly.renderer.unmount() })
+
+  const creating = await renderPage({ value: { activeProfile: 'custom-1', profiles: [precise] } })
+  await act(async () => { findAddButton(creating.renderer.root).props.onClick() })
+  await importProfileFile(creating.renderer, payload)
+  assert.ok(textOf(creating.renderer.root.findByProps({ className: 'dsh-pe-notices' })).includes(t('importWhileEditing')))
+  await act(async () => { creating.renderer.unmount() })
+
+  const unreadable = await renderPage({ value: { activeProfile: 'custom-1', profiles: [precise] } })
+  const input = unreadable.renderer.root.findByProps({ id: 'dsh-pe-import-file' })
+  await act(async () => {
+    input.props.onChange({ target: { files: [{ size: 1, text: async () => { throw new Error('io') } }], value: '' } })
+    await new Promise(resolve => setTimeout(resolve, 10))
+  })
+  assert.ok(textOf(unreadable.renderer.root.findByProps({ className: 'dsh-pe-notices' })).includes(t('importFailed')))
+  await act(async () => { unreadable.renderer.unmount() })
+})
+
+test('saving an invalid draft shows the field error and writes nothing', async () => {
+  const { renderer, form } = await renderPage({ value: { activeProfile: 'custom-1', profiles: [precise] } })
+  await openDetails(renderer.root)
+  await act(async () => {
+    renderer.root.findByProps({ id: 'dsh-pe-profile-name' }).props.onChange({ target: { value: '   ' } })
+  })
+  const save = renderer.root.findAllByType('button').find(button => button.props['aria-label'] === t('save'))
+  assert.ok(save)
+  await act(async () => { save.props.onClick() })
+  assert.equal(form.mutations.length, 0)
+  assert.ok(textOf(renderer.root.findByProps({ className: 'dsh-pe-notices' })).includes(t('nameRequired')))
+  await act(async () => { renderer.unmount() })
+})
+
+test('exporting without custom profiles is a no-op', async () => {
+  const { renderer, form } = await renderPage({ value: { activeProfile: 'default', profiles: [] } })
+  await act(async () => { renderer.root.findByProps({ id: 'dsh-pe-export-profiles' }).props.onClick() })
+  assert.equal(form.mutations.length, 0)
+  await act(async () => { renderer.unmount() })
+})
+
+test('the General settings row shows loading and reports open failures', async () => {
+  let renderer
+  await act(async () => {
+    renderer = TestRenderer.create(React.createElement(PromptSettingsRow, {
+      form: createForm({}, { status: 'unavailable' }),
+      openPage: () => {},
+      t,
+    }))
+  })
+  assert.ok(textOf(renderer.root).includes(t('loading')))
+  await act(async () => { renderer.unmount() })
+
+  const form = createForm({ activeProfile: 'default', profiles: [] })
+  await act(async () => {
+    renderer = TestRenderer.create(React.createElement(PromptSettingsRow, {
+      form,
+      openPage: () => { throw new Error('nope') },
+      t,
+    }))
+  })
+  await act(async () => { renderer.root.findByType('button').props.onClick() })
+  assert.ok(textOf(renderer.root).includes(t('openFailed')))
+  await act(async () => { renderer.unmount() })
+
+  await act(async () => {
+    renderer = TestRenderer.create(React.createElement(PromptSettingsRow, {
+      form,
+      openPage: () => Promise.reject(new Error('nope')),
+      t,
+    }))
+  })
+  await act(async () => { renderer.root.findByType('button').props.onClick() })
+  await act(async () => { await new Promise(resolve => setTimeout(resolve, 5)) })
+  assert.ok(textOf(renderer.root).includes(t('openFailed')))
+  await act(async () => { renderer.unmount() })
+})

@@ -28,7 +28,7 @@ src/
     settings/            设置行/页面/编辑器/模型目录/草稿存储/导入导出/试跑/注册
   vendor/                typert-remote-info（vendor 自协议包）
 client.js                esbuild 构建产物（提交入库，供 Git 安装直接使用）
-tests/                   12 个测试文件 / 145 用例（host/remote/workflow/profiles/compat/settings-ui/composer-ui/cross-matrix/scenario-matrix/release-changelog/transfer/artifact）
+tests/                   19 个测试文件 / 175 用例（host/remote/workflow/profiles/compat/settings-ui/composer-ui/cross-matrix/scenario-matrix/release-changelog/transfer/repair/helpers/models/toast/tooltip/icons/remote-info/artifact）
 e2e/                     浏览器冒烟测试（可选，见 e2e/README.md）
 docs/                    详情文档（zh/en）
 icon.svg                 插件图标
@@ -41,7 +41,7 @@ pnpm install
 pnpm check            # 语法检查：扫描仓库内所有 .js/.mjs（node --check）
 pnpm lint             # oxlint（0 warning 门槛，规则见 .oxlintrc.json）
 pnpm test             # node --test 全部测试
-pnpm coverage         # 测试 + Node 内置覆盖率（line ≥ 90% 门槛）
+pnpm coverage         # 测试 + Node 内置覆盖率（line ≥ 96% / branch ≥ 90% 门槛）
 pnpm build            # 构建 client.js（提交前必须运行）
 pnpm build:watch      # 监听构建
 ```

@@ -375,3 +375,26 @@ test('validateEnhancedStructure reports exact structural failure reasons shared 
     true,
   )
 })
+
+test('validateEnhancedStructure handles markers that share no numbered base', () => {
+  const request = {
+    references: [
+      { marker: '{{ALPHA}}', label: 'alpha', clipboardText: '@alpha' },
+      { marker: '{{BETA}}', label: 'beta', clipboardText: '@beta' },
+    ],
+  }
+  const ok = validateEnhancedStructure(request, '请分析 {{ALPHA}} 与 {{BETA}}')
+  assert.equal(ok.ok, true)
+  assert.deepEqual(ok.matches.map(match => match.index), [0, 1])
+  assert.deepEqual(
+    validateEnhancedStructure(request, '只有 {{ALPHA}}'),
+    { ok: false, reason: 'missing-marker', missing: ['{{BETA}}'], duplicated: [] },
+  )
+  assert.deepEqual(
+    validateEnhancedStructure(request, '{{ALPHA}} {{ALPHA}} {{BETA}}'),
+    { ok: false, reason: 'duplicate-marker', duplicated: [{ marker: '{{ALPHA}}', count: 2 }] },
+  )
+  assert.equal(validateEnhancedStructure(request, '{{BETA}} 然后 {{ALPHA}}').reason, 'marker-order')
+  assert.equal(validateEnhancedStructure(request, '{{ALPHA}}{{BETA}}').reason, 'empty-prose')
+  assert.equal(validateEnhancedStructure(request, '   ').reason, 'empty-text')
+})

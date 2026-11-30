@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  MAX_IMPORT_BYTES, MAX_IMPORT_PROFILES, exportFilename, importErrorMessage,
+  MAX_IMPORT_BYTES, MAX_IMPORT_PROFILES, downloadTextFile, exportFilename, importErrorMessage,
   mergeImportedProfiles, parseProfilesFile, serializeProfiles,
 } from '../src/client/settings/transfer.js'
 
@@ -89,4 +89,34 @@ test('import errors map to locale keys', () => {
   assert.equal(importErrorMessage('empty', t), 'importEmpty')
   assert.equal(importErrorMessage('invalid-profile', t), 'importInvalid')
   assert.equal(importErrorMessage('unknown-reason', t), 'importInvalid')
+})
+
+test('downloadTextFile hands a JSON file to the browser when a DOM exists', async () => {
+  const originalDocument = globalThis.document
+  const originalUrl = globalThis.URL
+  const anchor = {
+    clicked: 0,
+    removed: false,
+    click() { this.clicked += 1 },
+    remove() { this.removed = true },
+  }
+  const revoked = []
+  globalThis.document = { createElement: () => anchor }
+  globalThis.URL = {
+    createObjectURL: () => 'blob:promptcraft',
+    revokeObjectURL: value => { revoked.push(value) },
+  }
+  try {
+    assert.equal(downloadTextFile('promptcraft-profiles.json', '{"format":"x"}'), true)
+    assert.equal(anchor.download, 'promptcraft-profiles.json')
+    assert.equal(anchor.href, 'blob:promptcraft')
+    assert.equal(anchor.rel, 'noopener')
+    assert.equal(anchor.clicked, 1)
+    assert.equal(anchor.removed, true)
+    await new Promise(resolve => setTimeout(resolve, 5))
+    assert.deepEqual(revoked, ['blob:promptcraft'])
+  } finally {
+    globalThis.document = originalDocument
+    globalThis.URL = originalUrl
+  }
 })

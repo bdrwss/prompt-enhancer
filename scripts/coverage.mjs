@@ -1,18 +1,20 @@
 #!/usr/bin/env node
 /**
- * Run the test suite with Node's built-in coverage and enforce a line floor.
+ * Run the test suite with Node's built-in coverage and enforce line and branch
+ * floors.
  *
  * Node prints the coverage table on the same stream as the test reporter, so the
  * script captures both, echoes them, reads the `all files` row, and fails when
- * line coverage drops below COVERAGE_MIN_LINE (default 90). It also writes the
- * summary into the GitHub step summary when running in CI.
+ * either floor is missed. COVERAGE_MIN_LINE / COVERAGE_MIN_BRANCH override the
+ * defaults. It also writes the summary into the GitHub step summary in CI.
  */
 
 import { spawnSync } from 'node:child_process'
 import { appendFileSync } from 'node:fs'
 import process from 'node:process'
 
-const MIN_LINE = Number(process.env.COVERAGE_MIN_LINE ?? 90)
+const MIN_LINE = Number(process.env.COVERAGE_MIN_LINE ?? 96)
+const MIN_BRANCH = Number(process.env.COVERAGE_MIN_BRANCH ?? 90)
 const patterns = process.argv.slice(2)
 if (patterns.length === 0) patterns.push('tests/*.test.js')
 
@@ -37,13 +39,17 @@ const line = Number(match[1])
 const branch = Number(match[2])
 const functions = Number(match[3])
 const summary = `Coverage line / branch / functions: ${line}% / ${branch}% / ${functions}%`
-console.log(`\n${summary}`)
+const floors = `Floors: line ≥ ${MIN_LINE}%, branch ≥ ${MIN_BRANCH}%`
+console.log(`\n${summary}\n${floors}`)
 
 if (process.env.GITHUB_STEP_SUMMARY) {
-  appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### ${summary}\n\nLine floor: ${MIN_LINE}%\n`)
+  appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### ${summary}\n\n${floors}\n`)
 }
-if (line < MIN_LINE) {
-  console.error(`::error::line coverage ${String(line)}% is below the ${String(MIN_LINE)}% floor`)
+const failures = []
+if (line < MIN_LINE) failures.push(`line coverage ${String(line)}% is below the ${String(MIN_LINE)}% floor`)
+if (branch < MIN_BRANCH) failures.push(`branch coverage ${String(branch)}% is below the ${String(MIN_BRANCH)}% floor`)
+if (failures.length > 0) {
+  for (const failure of failures) console.error(`::error::${failure}`)
   process.exit(1)
 }
-console.log(`✓ line coverage ${line}% meets the ${MIN_LINE}% floor`)
+console.log(`✓ coverage meets both floors (line ≥ ${MIN_LINE}%, branch ≥ ${MIN_BRANCH}%)`)

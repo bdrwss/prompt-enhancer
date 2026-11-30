@@ -9,6 +9,17 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
 // react-test-renderer renders portals inline but commits them through the
 // portal container's `children` array and requires a valid nodeType.
 if (globalThis.document === undefined) globalThis.document = { body: { nodeType: 1, children: [] } }
+if (globalThis.document.getElementById === undefined) {
+  globalThis.document.getElementById = () => ({ getBoundingClientRect: () => ({ width: 80, height: 28 }) })
+}
+if (globalThis.window === undefined) {
+  globalThis.window = {
+    innerWidth: 1024,
+    listeners: new Map(),
+    addEventListener(type, listener) { this.listeners.set(type, listener) },
+    removeEventListener(type) { this.listeners.delete(type) },
+  }
+}
 
 const { act } = TestRenderer
 const t = key => zh[key] ?? key
@@ -36,7 +47,7 @@ function createHarness({ draft = '请改进这句话', sessionId = 's1' } = {}) 
     getSnapshot: () => snapshot,
     subscribe(listener) { listeners.add(listener); return () => { listeners.delete(listener) } },
   }
-  return { state, actions, profileForm }
+  return { state, actions, profileForm, snapshot }
 }
 
 function renderButton({ harness, enhance, useContextMenu }) {
@@ -180,6 +191,62 @@ test('clicking while busy aborts the in-flight request', async () => {
   const infoToast = renderer.root.findAll(node => String(node.props?.className ?? '').includes('dsh-pe-toast-info'))
   assert.equal(infoToast.length, 1)
   assert.match(textOf(infoToast[0]), new RegExp(t('cancelled')))
+  await act(async () => { renderer.unmount() })
+})
+
+test('the composer button shows a delayed tooltip and hides it on scroll', async () => {
+  const { renderer } = await renderButton({
+    harness: createHarness(),
+    enhance: async () => ({ ok: true, value: { text: 'x' } }),
+  })
+  const button = () => findMainButton(renderer.root)
+  const rect = { left: 100, top: 50, bottom: 70, width: 20, height: 20 }
+  await act(async () => {
+    button().props.onFocus({ currentTarget: { getBoundingClientRect: () => rect } })
+  })
+  assert.equal(renderer.root.findAll(node => node.props?.role === 'tooltip').length, 1)
+  // A scroll under the anchor hides the stale tooltip.
+  await act(async () => { globalThis.window.listeners.get('scroll')() })
+  assert.equal(renderer.root.findAll(node => node.props?.role === 'tooltip').length, 0)
+  // Hover opens it after the 400ms delay, and leaving hides it again.
+  await act(async () => {
+    button().props.onMouseEnter({ currentTarget: { getBoundingClientRect: () => rect } })
+    await new Promise(resolve => setTimeout(resolve, 450))
+  })
+  assert.equal(renderer.root.findAll(node => node.props?.role === 'tooltip').length, 1)
+  await act(async () => { button().props.onMouseLeave() })
+  assert.equal(renderer.root.findAll(node => node.props?.role === 'tooltip').length, 0)
+  await act(async () => { renderer.unmount() })
+})
+
+test('the context menu target resolves the current profile at gesture time', async () => {
+  let resolveTarget
+  const useContextMenu = () => ({
+    getTriggerProps(resolver) {
+      resolveTarget = resolver
+      return () => ({})
+    },
+  })
+  const harness = createHarness()
+  harness.snapshot.value = { activeProfile: 'custom-1' }
+  const { renderer } = await renderButton({
+    harness,
+    enhance: async () => ({ ok: true, value: { text: 'x' } }),
+    useContextMenu,
+  })
+  assert.deepEqual(resolveTarget(), { kind: 'prompt-enhancer.button', value: { profileId: 'custom-1' } })
+  await act(async () => { renderer.unmount() })
+})
+
+test('a refused write-back reports a conflict instead of claiming success', async () => {
+  const harness = createHarness()
+  harness.actions.insertText = () => false
+  const { renderer } = await renderButton({
+    harness,
+    enhance: async () => ({ ok: true, value: { text: '改进后的内容' } }),
+  })
+  await act(async () => { findMainButton(renderer.root).props.onClick() })
+  assert.match(textOf(findToast(renderer.root)[0]), new RegExp(t('conflict')))
   await act(async () => { renderer.unmount() })
 })
 

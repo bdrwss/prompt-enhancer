@@ -449,6 +449,46 @@ test('Host repairs slash-command prefix violations and accepts JSON-wrapped resp
   assert.match(repairRequest.violation, /slash command prefix "\/goal"/)
 })
 
+test('tracked enhance and preview calls drain from the pending set', async () => {
+  const { service } = hostStub()
+  service.pending = new Set()
+  assert.deepEqual(await service.enhance({ sessionId: 's1', prompt: 'hello' }, new AbortController().signal), { text: 'Improved' })
+  await new Promise(resolve => setTimeout(resolve, 0))
+  assert.equal(service.pending.size, 0)
+  assert.deepEqual(await service.preview({ prompt: 'sample' }, new AbortController().signal), { text: 'Improved' })
+  await new Promise(resolve => setTimeout(resolve, 0))
+  assert.equal(service.pending.size, 0)
+})
+
+test('model catalog degrades a failing provider and rethrows an aborted listing', async () => {
+  const service = Object.create(PromptEnhancerService.prototype)
+  service.ctx = {
+    llm: {
+      listProviders: async () => [{ id: 'provider-a', name: 'Provider A' }],
+      listModels: async () => { throw new Error('provider down') },
+    },
+  }
+  assert.deepEqual(await service.listModels({}), { routes: [] })
+  const controller = new AbortController()
+  controller.abort(new Error('cancelled'))
+  await assert.rejects(service.listModels({}, controller.signal), /provider down/)
+})
+
+test('enhance rejects when the session or its route is missing', async () => {
+  const { service } = hostStub()
+  service.ctx.agents = { get: () => undefined }
+  await assert.rejects(
+    service.runEnhancement({ sessionId: 'missing', prompt: 'x' }, new AbortController().signal),
+    error => error.code === 'promptEnhancer/unavailable',
+  )
+  service.ctx.agents = { get: () => ({ model: { current: () => undefined } }) }
+  service.ctx.agentDefaultModel = { currentSelection: () => undefined }
+  await assert.rejects(
+    service.runEnhancement({ sessionId: 's1', prompt: 'x' }, new AbortController().signal),
+    error => error.code === 'promptEnhancer/unavailable',
+  )
+})
+
 test('preview uses the active custom profile route and rewrites only the sample', async () => {
   const { service, captured } = hostStub({
     chunks: textChunks('Rewritten sample'),
