@@ -120,7 +120,7 @@ test('交叉：配置损坏降级链 —— 三种坏形态各自落到可预期
   const degraded = Object.create(PromptEnhancerService.prototype)
   degraded.config = PromptEnhancerService.Config({}) // 等价于 ConfigSchema({}) 出厂默认
   degraded.lifetime = new AbortController()
-  degraded.ctx = { agents: { get: () => ({ model: { current: () => ({ provider: 'session-p', model: 'session-m' }) } }) }, agentDefaultModel: { currentSelection: () => ({ provider: 'dp', model: 'dm' }) }, llm: { prepareCall(c, s, cfg) { const { provider, model, ...rest } = c; return { config: { ...cfg(rest, { reasoning: { efforts: [{ id: 'off' }] } }), provider, model }, stream: o => streamOf(...textChunks('输出文本')) } } }, logger: { warn() {} } }
+  degraded.ctx = { agents: { get: () => ({ model: { current: () => ({ provider: 'session-p', model: 'session-m' }) } }) }, agentDefaultModel: { currentSelection: () => ({ provider: 'dp', model: 'dm' }) }, llm: { prepareCall(c, s, cfg) { const { provider, model, ...rest } = c; return { config: { ...cfg(rest, { reasoning: { efforts: [{ id: 'off' }] } }), provider, model }, stream: () => streamOf(...textChunks('输出文本')) } } }, logger: { warn() {} } }
   // activeProfile 悬空（默认值 default 无档案）→ resolveEnhancementProfile 回落 default 档 → 会话路由
   const r = await degraded.runEnhancement({ sessionId: 's1', prompt: '草稿' }, new AbortController().signal)
   assert.ok(r.text)

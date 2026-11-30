@@ -187,7 +187,6 @@ export function PromptMarkIcon({ size = 16 }) {
  * is identical to icon.svg, which is what the manifest exposes.
  */
 export function PromptLogoIcon({ size = 28 }) {
-  const u = size / 36
   return h('svg', {
     viewBox: '0 0 36 36', width: size, height: size, fill: 'none', 'aria-hidden': true,
   },

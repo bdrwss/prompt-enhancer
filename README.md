@@ -38,11 +38,15 @@ icon.svg                 插件图标
 
 ```bash
 pnpm install
-pnpm run check        # node --check 全部源文件
+pnpm check            # 语法检查：扫描仓库内所有 .js/.mjs（node --check）
+pnpm lint             # oxlint（0 warning 门槛，规则见 .oxlintrc.json）
 pnpm test             # node --test 全部测试
-pnpm run build        # 构建 client.js（提交前必须运行）
-pnpm run build:watch  # 监听构建
+pnpm coverage         # 测试 + Node 内置覆盖率（line ≥ 90% 门槛）
+pnpm build            # 构建 client.js（提交前必须运行）
+pnpm build:watch      # 监听构建
 ```
+
+CI 在 **Ubuntu 与 Windows** 两个平台执行上述 check / lint / coverage / build（artifact 逐字节比对仍在测试中；覆盖率摘要写入 Actions step summary）。
 
 构建产物 `client.js` 提交入库，`artifact.test.js` 会用 esbuild 内存构建并逐字节比对，防止产物与源码漂移。因此修改 `src/` 后必须重新执行 `pnpm build` 并提交 `client.js`，否则 CI 会失败。
 

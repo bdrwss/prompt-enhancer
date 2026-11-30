@@ -299,6 +299,7 @@ test('Host deadline aborts a stuck provider stream with a timeout error', async 
   const { service } = hostStub({ timeoutMs: 5 })
   service.ctx.llm.prepareCall = config => ({
     config,
+    // eslint-disable-next-line require-yield -- a mock stream that only settles on abort
     async *stream(options) {
       await new Promise((resolve, reject) => {
         const timer = setTimeout(resolve, 1000)

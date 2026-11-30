@@ -115,7 +115,7 @@ export function useProfileEditor({ form, navigation, draftStore, listModels, t }
         ? undefined
         : { id: ++noticeSeq.current, text: successMessage })
       return true
-    } catch (_error) {
+    } catch {
       setNotice(undefined)
       setError(failureMessage)
       return false
@@ -245,7 +245,7 @@ export function useProfileEditor({ form, navigation, draftStore, listModels, t }
     let profile
     try {
       profile = createCustomProfile(models.routes, profiles, id, nextProfileName(profiles, t))
-    } catch (_error) {
+    } catch {
       setNotice(undefined)
       setError(t('modelsEmpty'))
       return

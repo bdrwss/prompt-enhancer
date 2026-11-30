@@ -162,7 +162,7 @@ export function EnhancePromptButton({ sessionId, useSession, useInput, inputActi
       }
       setUndoState({ sessionId, original: run.original, enhanced: enhancedSnapshot })
       showSuccess(t('applied'))
-    } catch (_error) {
+    } catch {
       if (runRef.current !== run) return
       if (!runMatchesCurrentInput(run, latest.current)) {
         runRef.current = null

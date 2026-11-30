@@ -1,7 +1,7 @@
 import { Service } from '@deepseek-ai/cordis'
 import { RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 // Keep the Typert base on the Context.root-compatible release used by the running DSH.
-import { buildSystemPrompt, buildUserInstruction, DEFAULT_PROFILE_ID, resolveEnhancementProfile, SYSTEM_PROMPT } from './src/profiles.js'
+import { buildUserInstruction, resolveEnhancementProfile, SYSTEM_PROMPT } from './src/profiles.js'
 import { readProfileConfig } from './src/compat.js'
 import { validateEnhancedStructure } from './src/workflow.js'
 import { failure, UNAVAILABLE_CODES } from './src/host/errors.js'
@@ -117,7 +117,6 @@ export default class PromptEnhancerService extends TypertRemoteService {
     }, this.config.timeoutMs)
     timer.unref?.()
     const signal = AbortSignal.any([callerSignal, this.lifetime.signal, timeout.signal])
-    const system = buildSystemPrompt(profile, payload)
     // Some subscription channels (measured: our-free-model's zcode lane) rewrite
     // system-role messages into user turns, so a system-only instruction arrives
     // below the channel's own identity and the model may execute the draft

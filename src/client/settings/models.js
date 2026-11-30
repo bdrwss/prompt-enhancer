@@ -23,7 +23,7 @@ export function useModelCatalog(listModels) {
       if (request !== requestSeq.current) return
       if (!result?.ok) throw new Error('Model catalog is unavailable')
       setModels({ status: 'ready', routes: result.value?.routes ?? [] })
-    } catch (_error) {
+    } catch {
       if (request !== requestSeq.current) return
       setModels({ status: 'error', routes: [] })
     } finally {

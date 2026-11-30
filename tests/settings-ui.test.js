@@ -70,10 +70,6 @@ function findButton(root, label) {
   return button
 }
 
-function queryButton(root, label) {
-  return root.findAllByType('button').find(candidate => textOf(candidate) === label) ?? null
-}
-
 /** Icon buttons carry their name on aria-label rather than as text content. */
 function findButtonByLabel(root, label) {
   const button = queryButtonByLabel(root, label)
@@ -96,10 +92,6 @@ function findAddButton(root) {
 /** The header edit (details / collapse) toggle is an icon button, so it is located by id. */
 function findEditButton(root) {
   return root.findByProps({ id: 'dsh-pe-edit-profile' })
-}
-
-function queryEditButton(root) {
-  return root.findAll(node => node.props?.id === 'dsh-pe-edit-profile')[0] ?? null
 }
 
 async function selectProfile(root, value) {
