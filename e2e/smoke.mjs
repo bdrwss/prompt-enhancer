@@ -72,15 +72,32 @@ async function settleUi(cdp) {
   const started = Date.now()
   let quietSince = Date.now()
   let dismissed = false
-  while (Date.now() - started < 15_000) {
+  let escapes = 0
+  while (Date.now() - started < 20_000) {
     const action = await evaluate(cdp, () => {
-      for (const dialog of document.querySelectorAll('[role="dialog"]')) {
+      const dialogs = [...document.querySelectorAll('[role="dialog"]')]
+      for (const dialog of dialogs) {
         const button = [...dialog.querySelectorAll('button')]
           .find(candidate => /^(继续|Continue)$/.test(candidate.textContent.trim()))
         if (button !== undefined) {
           button.click()
           return 'dismissed'
         }
+      }
+      // A fresh profile with no model credentials opens the account sign-in
+      // dialog, which blocks the composer. Dismissing it completes the step;
+      // the sidebar's own dialog ("导航"/"Navigation") is harmless, skip it.
+      const blocking = dialogs.find(dialog => !/^(导航|Navigation)$/.test(dialog.getAttribute('aria-label') ?? ''))
+      if (blocking !== undefined) {
+        const close = [...blocking.querySelectorAll('button')].find(candidate => {
+          const label = (candidate.getAttribute('aria-label') ?? candidate.textContent).trim()
+          return /^(关闭|Close|取消|Cancel|稍后|以后再说|Not now)$/.test(label)
+        })
+        if (close !== undefined) {
+          close.click()
+          return 'dismissed'
+        }
+        return 'escape'
       }
       const composer = document.querySelector('[data-composer-input]')
       if (composer === null) return 'waiting'
@@ -90,14 +107,21 @@ async function settleUi(cdp) {
     if (action === 'dismissed') {
       dismissed = true
       quietSince = Date.now()
+    } else if (action === 'escape') {
+      if (escapes >= 3) break
+      escapes += 1
+      await pressKey(cdp, 'Escape')
+      quietSince = Date.now()
     } else if (action === 'ready') {
-      if (Date.now() - quietSince > 2_500) break
+      // Late overlays (preview notice, account sign-in) mount seconds after the
+      // composer; require a quiet window long enough to see them.
+      if (Date.now() - quietSince > 4_000) break
     } else {
       quietSince = Date.now()
     }
     await new Promise(resolve => setTimeout(resolve, 200))
   }
-  if (dismissed) check('dismissed the preview notice')
+  if (dismissed) check('dismissed startup dialogs')
 }
 
 async function composerText(cdp) {
@@ -146,7 +170,11 @@ async function main() {
     )
     check('enhancement button hidden for an empty draft')
 
-    await typeInto(cdp, COMPOSER, DRAFT)
+    await typeInto(cdp, COMPOSER, DRAFT).catch(async error => {
+      // A dialog can still win the race on a slow runner: settle again and retry once.
+      await settleUi(cdp)
+      await typeInto(cdp, COMPOSER, DRAFT).catch(() => { throw error })
+    })
     await waitFor(cdp, sel => document.querySelector(sel) !== null, { label: 'enhancement button', args: [SPARKLE] })
     const ariaLabel = await evaluate(cdp, sel => document.querySelector(sel)?.getAttribute('aria-label') ?? '', SPARKLE)
     assert.match(ariaLabel, BUTTON_LABEL, 'the button must carry a localized accessible name')
