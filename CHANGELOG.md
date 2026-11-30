@@ -8,8 +8,8 @@
 
 ### 新增
 
-- 新增 `.github/workflows/e2e.yml`：在 PR、main 推送、每日定时与手动触发时自动运行浏览器冒烟测试（固定 DSH 版本、隔离 `DSH_HOME`、解析 token URL、失败上传截图）；当前为 advisory 非 required check。
-- 浏览器冒烟测试适配全新 profile：等待并关闭延迟出现的「预览版说明」弹窗后再操作输入框（CI 每次都是全新 DSH home）。
+- 新增 `.github/workflows/e2e.yml`：在 PR、main 推送、每日定时与手动触发时自动运行浏览器冒烟测试（固定 DSH 版本、隔离 `DSH_HOME`、解析 token URL、失败上传截图并把 smoke 输出与页面状态写入公开注解）；当前为 advisory 非 required check。
+- 浏览器冒烟测试适配全新 profile 与 Linux headless：关闭首次运行的账号登录/预览提示弹窗、通过 `documentsDirectory` 补丁创建默认工作区、模拟页面焦点，并在失败时输出 DOM 诊断；`e2e/profile-patch.yml` 记录首次运行所需的 profile 覆盖。
 
 ## [2.0.1] - 2026-11-30
 
