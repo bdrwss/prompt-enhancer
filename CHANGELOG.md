@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-11-30
+
 ### 新增
 
 - 新增 `.github/workflows/e2e.yml`：在 PR、main 推送、每日定时与手动触发时自动运行浏览器冒烟测试（固定 DSH 版本、隔离 `DSH_HOME`、解析 token URL、失败上传截图并把 smoke 输出与页面状态写入公开注解）；当前为 advisory 非 required check。
