@@ -16,6 +16,7 @@
 - 新增设置页「试跑」：用当前已保存档位对示例文本执行一次增强并只在本面板展示结果（不写回输入框、不发送消息），支持取消、切换档位自动关闭；Host 新增 `promptEnhancer/preview` Remote，默认档无会话上下文时回退到 Agent 配置的默认路由。
 - 补齐薄弱测试：新增 `tooltip` / `icons` / `remote-info` / `repair` / `helpers` / `toast` / `models` 七个测试文件并扩展 composer、settings、host 的边界用例，覆盖率提升至 **line 98.36% / branch 90.83%**；`pnpm coverage` 门槛同步上调为 **line ≥ 96%、branch ≥ 90%**。
 - 新增插件详情预览图 `docs/preview.svg`（无文字、明暗主题均可读）：按 DSH 详情规范把详情文档改为单图（`docs/DETAIL.md` 英文 / `docs/DETAIL.zh.md` 中文），完整用户指南迁至 `docs/GUIDE.md` / `docs/GUIDE.en.md`，插件描述补充用法与已知限制，并新增资源/图片约束测试。
+- 新增日文/韩文界面：客户端字典扩展为 zh/en/ja/ko（键集一致性测试），新增 `locale/ja.json`、`locale/ko.json` 元数据与 `docs/DETAIL.ja.md`、`docs/DETAIL.ko.md`（复用同一张无文字预览图）。
 
 ### 变更
 

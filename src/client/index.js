@@ -1,10 +1,10 @@
 import TYPERT_REMOTE from '../../remote.js'
 import { createSettingsNavigation } from '../settings-navigation.js'
 import { registerPromptSettings } from './settings/register.js'
-import { en, zh } from './locale.js'
+import { en, ja, ko, zh } from './locale.js'
 import { EnhancePromptButton } from './composer/button.js'
 
-export { EnhancePromptButton, en, zh }
+export { EnhancePromptButton, en, ja, ko, zh }
 
 export const inject = ['remote', 'slots', 'locale', 'configForms', 'contextMenus']
 
@@ -14,6 +14,8 @@ export async function apply(ctx) {
     child.effect(() => child.locale.register('prompt-enhancer', {
       zh,
       en,
+      ja,
+      ko,
     }))
     const form = child.configForms.get('prompt-enhancer')
     const navigation = createSettingsNavigation()
